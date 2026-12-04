@@ -6,6 +6,10 @@
 
 在此資料夾執行 `python3 -m http.server 8000`，再開啟 `http://127.0.0.1:8000`。使用 ES Modules 的頁面不支援以 `file://` 直接開啟。
 
+## GitHub Pages
+
+專案已設定 GitHub Actions 自動部署。推送至 `main` 後會發布網站，網址為 `https://yusin20.github.io/final-project/`。首次部署完成後即可透過此網址瀏覽。
+
 ## 模擬操作
 
 - 首次先選擇「學習規劃」或「工作規劃」，再按「模擬登入」進入示範空間。
