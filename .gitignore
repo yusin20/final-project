@@ -1,0 +1,6 @@
+.DS_Store
+*.docx
+*.pdf
+/*.png
+firebase-auth.js
+firebase-config.js

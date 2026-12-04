@@ -1,0 +1,65 @@
+const DATA_KEY = "multi_progress_planner_v1";
+const SNAPSHOT_KEY = "multi_progress_planner_snapshots_v1";
+const todayKey = () => new Date().toLocaleDateString("sv-SE");
+
+export const dataService = {
+  initialize(data) {
+    if (!this.load()) localStorage.setItem(DATA_KEY, JSON.stringify(data));
+  },
+  load() {
+    try { return JSON.parse(localStorage.getItem(DATA_KEY) || "null"); }
+    catch { return null; }
+  },
+  save(data) {
+    const current = this.load();
+    if (current) {
+      const snapshots = this.snapshots();
+      const today = todayKey();
+      if (!snapshots.some(item => item.date === today)) {
+        snapshots.unshift({ id: crypto.randomUUID(), date: today, createdAt: new Date().toISOString(), data: current });
+        localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshots.filter(item => item.date >= new Date(Date.now() - 30 * 86400000).toLocaleDateString("sv-SE"))));
+      }
+    }
+    localStorage.setItem(DATA_KEY, JSON.stringify(data));
+  },
+  snapshots() {
+    try { return JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || "[]"); }
+    catch { return []; }
+  },
+  restore(id) {
+    const snapshot = this.snapshots().find(item => item.id === id);
+    if (!snapshot) throw new Error("找不到還原點");
+    const current = this.load();
+    const snapshots = this.snapshots();
+    if (current && !snapshots.some(item => item.date === todayKey())) {
+      snapshots.unshift({ id: crypto.randomUUID(), date: todayKey(), createdAt: new Date().toISOString(), data: current });
+      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshots.filter(item => item.date >= new Date(Date.now() - 30 * 86400000).toLocaleDateString("sv-SE"))));
+    }
+    localStorage.setItem(DATA_KEY, JSON.stringify(snapshot.data));
+    return snapshot.data;
+  },
+  clear() { localStorage.removeItem(DATA_KEY); localStorage.removeItem(SNAPSHOT_KEY); }
+};
+
+export function validateBackup(value) {
+  if (!value || typeof value !== "object" || value.schemaVersion !== 1) throw new Error("備份版本不相容");
+  for (const key of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions"]) {
+    if (!Array.isArray(value[key])) throw new Error(`備份資料缺少 ${key}`);
+  }
+  const ids = new Set();
+  const validDate = date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00`));
+  for (const collection of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions"]) {
+    for (const item of value[collection]) {
+      if (!item || typeof item !== "object" || typeof item.id !== "string" || ids.has(item.id)) throw new Error("備份內容格式不正確");
+      ids.add(item.id);
+    }
+  }
+  for (const subject of value.subjects) {
+    if (typeof subject.name !== "string" || subject.name.length > 50 || !Array.isArray(subject.units) || !Array.isArray(subject.exams)) throw new Error("科目資料格式不正確");
+    for (const exam of subject.exams) if (typeof exam.name !== "string" || !validDate(exam.date) || !Number.isFinite(exam.score) || !Number.isFinite(exam.maxScore) || exam.maxScore <= 0 || exam.score < 0 || exam.score > exam.maxScore) throw new Error("考試分數或日期不合法");
+  }
+  for (const project of value.projects) if (typeof project.name !== "string" || project.name.length > 60 || !Array.isArray(project.phases) || !Array.isArray(project.results)) throw new Error("工作項目資料格式不正確");
+  for (const task of [...value.tasks, ...value.workTasks, ...value.suggestions]) if (typeof task.title !== "string" || task.title.length > 120 || !validDate(task.date)) throw new Error("任務名稱或日期不合法");
+  for (const goal of value.monthlyGoals) if (typeof goal.title !== "string" || !/^\d{4}-\d{2}$/.test(goal.month) || !["study", "work"].includes(goal.mode)) throw new Error("月目標格式不正確");
+  return value;
+}

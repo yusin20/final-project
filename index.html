@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d1d1d">
+  <meta name="description" content="把年度目標拆成每月進度與每週任務，清楚追蹤學習與工作進度。">
+  <title>多維度進度規劃系統</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>多維度進度規劃</span></div>
+      <div class="topbar-status"><span class="status-dot"></span><span id="save-status">本機自動儲存</span></div>
+      <div class="topbar-actions">
+        <button class="top-action" data-action="toggle-preview">預覽</button>
+        <button class="top-action dark" data-action="export">匯出備份 <span class="chevron">⌄</span></button>
+        <button class="google-login-button" data-action="mock-login" aria-label="登入示範帳號"><span class="google-g">D</span><span class="auth-button-label">登入示範帳號</span></button>
+      </div>
+    </header>
+
+    <div class="body-layout">
+      <nav class="icon-rail" aria-label="主要導覽">
+        <button class="rail-icon active" data-view="dashboard" aria-label="總覽"><span class="grid-icon"></span></button>
+        <button class="rail-icon" data-view="weekly" aria-label="週計劃"><span class="calendar-icon"></span></button>
+        <button class="rail-icon" data-view="grades" aria-label="成績紀錄"><span class="chart-icon"></span></button>
+        <button class="rail-icon" data-view="notifications" aria-label="通知"><span class="bell-icon"></span><b id="notification-dot"></b></button>
+        <div class="rail-spacer"></div>
+        <button class="rail-icon" data-view="settings" aria-label="設定"><span class="gear-icon">⚙</span></button>
+      </nav>
+
+      <aside class="workspace-sidebar" id="workspace-sidebar">
+        <div class="workspace-head"><div class="workspace-avatar">S</div><div><strong>我的學習空間</strong><small>個人工作區</small></div><button class="collapse-sidebar" data-action="collapse-sidebar" aria-label="收合側邊導覽" aria-expanded="true">‹</button></div>
+        <div class="side-scroll">
+          <div class="side-label">工作區與規劃</div>
+          <button class="side-link active" data-view="dashboard"><span class="side-symbol purple">▦</span>總覽儀表板</button>
+          <button class="side-link" data-view="weekly"><span class="side-symbol green">▤</span>週計劃</button>
+          <button class="side-link" data-view="monthly"><span class="side-symbol blue">▣</span>月計劃</button>
+          <button class="side-link" data-view="annual"><span class="side-symbol amber">⚑</span>年度目標</button>
+          <button class="side-link" data-view="grades"><span class="side-symbol rose">☆</span>成績紀錄</button>
+          <div class="side-section-head"><span id="side-subject-title">科目分區</span><button data-action="add-item" aria-label="新增科目">＋</button></div>
+          <div id="sidebar-subjects" class="sidebar-subjects"></div>
+          <div class="side-label work-label">工作項目</div>
+          <div id="sidebar-projects" class="sidebar-subjects"></div>
+          <button class="side-link notification-link" data-view="notifications"><span class="side-symbol gray">◉</span>通知中心<span class="notification-count" id="notification-count">0</span></button>
+        </div>
+        <div class="sidebar-bottom">
+          <div class="backup-actions"><button data-action="export">↓ 匯出備份</button><button data-action="import">↑ 匯入還原</button></div>
+          <div class="backup-status"><span class="status-dot"></span>已自動儲存於此裝置</div>
+          <div class="sidebar-user"><div class="user-avatar">S</div><div><strong id="sidebar-account-name">學習者</strong><small id="sidebar-account-label">個人工作空間</small></div><button data-view="settings" class="more-button">···</button></div>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <div class="context-bar"><div class="crumb"><button class="menu-toggle" data-action="menu">☰</button><span>我的學習空間</span><b>/</b><strong id="breadcrumb-title">總覽儀表板</strong></div><div class="context-right"><span class="date-pill"><span class="date-icon">▣</span><span id="today-label"></span></span><button class="plain-button" data-action="settings">設定</button></div></div>
+        <section id="page-content" class="page-content"></section>
+      </main>
+    </div>
+    <nav class="mobile-nav" aria-label="手機導覽">
+      <button data-view="dashboard" class="active"><span class="mobile-nav-icon">▦</span><small>總覽</small></button>
+      <button data-view="weekly"><span class="mobile-nav-icon">▤</span><small>週計劃</small></button>
+      <button data-action="add-item" class="mobile-add"><span>＋</span></button>
+      <button data-view="grades"><span class="mobile-nav-icon">⌁</span><small>成績</small></button>
+      <button data-view="settings"><span class="mobile-nav-icon">···</span><small>設定</small></button>
+    </nav>
+  </div>
+  <div id="onboarding-root"></div>
+  <div id="modal-root"></div>
+  <input id="import-file" type="file" accept="application/json,.json" hidden>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
