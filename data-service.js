@@ -43,12 +43,13 @@ export const dataService = {
 
 export function validateBackup(value) {
   if (!value || typeof value !== "object" || value.schemaVersion !== 1) throw new Error("備份版本不相容");
-  for (const key of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions"]) {
+  if (value.timetable === undefined) value.timetable = [];
+  for (const key of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions", "timetable"]) {
     if (!Array.isArray(value[key])) throw new Error(`備份資料缺少 ${key}`);
   }
   const ids = new Set();
   const validDate = date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00`));
-  for (const collection of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions"]) {
+  for (const collection of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions", "timetable"]) {
     for (const item of value[collection]) {
       if (!item || typeof item !== "object" || typeof item.id !== "string" || ids.has(item.id)) throw new Error("備份內容格式不正確");
       ids.add(item.id);
@@ -61,5 +62,7 @@ export function validateBackup(value) {
   for (const project of value.projects) if (typeof project.name !== "string" || project.name.length > 60 || !Array.isArray(project.phases) || !Array.isArray(project.results)) throw new Error("工作項目資料格式不正確");
   for (const task of [...value.tasks, ...value.workTasks, ...value.suggestions]) if (typeof task.title !== "string" || task.title.length > 120 || !validDate(task.date)) throw new Error("任務名稱或日期不合法");
   for (const goal of value.monthlyGoals) if (typeof goal.title !== "string" || !/^\d{4}-\d{2}$/.test(goal.month) || !["study", "work"].includes(goal.mode)) throw new Error("月目標格式不正確");
+  const validTime = time => typeof time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
+  for (const item of value.timetable) if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 80 || !Number.isInteger(item.dayOfWeek) || item.dayOfWeek < 1 || item.dayOfWeek > 7 || !validTime(item.startTime) || !validTime(item.endTime) || item.startTime >= item.endTime || (item.location && item.location.length > 80) || (item.teacher && item.teacher.length > 60) || (item.note && item.note.length > 120)) throw new Error("課表課程資料不合法");
   return value;
 }
