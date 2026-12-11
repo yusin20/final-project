@@ -1,8 +1,8 @@
-import { dataService, validateBackup } from './data-service.js?v=20261212-exam-type-1';
+import { dataService, validateBackup } from './data-service.js?v=20261212-exam-type-2';
 import { mockAuth } from './mock-auth.js';
 import { firebaseAuth } from './firebase-auth.js?v=20261211-account-picker-1';
 import { firebaseCloudData } from './firebase-cloud.js?v=20261211-firebase-cloud-3';
-import { aiService } from './ai-service.js?v=20261212-exam-type-1';
+import { aiService } from './ai-service.js?v=20261212-exam-type-2';
 const palette = [
   { color: '#8b35e8', soft: '#f5edff' }, { color: '#3478f6', soft: '#ecf3ff' },
   { color: '#13b981', soft: '#e9f8f1' }, { color: '#ef9700', soft: '#fff4e4' },
@@ -202,7 +202,7 @@ function guideView(){
     ['02','建立你的規劃','學習模式可新增科目、單元、單元任務與考試；在科目詳情的「章節與單元」點「＋ 單元任務」即可在單元下新增任務。工作模式可新增項目、階段與截止日。'],
     ['03','安排每週任務','到「週計劃」新增任務並設定日期。完成勾選後，總覽與目標進度會同步更新。'],
     ['04','使用課表與其他待辦','「課表」管理每週固定課程；「其他待辦」記錄不屬於學習或工作的個人事項。'],
-    ['05','追蹤成績與目標','在「成績紀錄」新增考試分數時，可選小考或大考；「月計劃」與「年度目標」查看任務完成情況。總覽也會依日期列出所有未封存科目尚未到期的考試倒數。'],
+    ['05','新增考試與追蹤目標','從側邊欄或手機導覽開啟「成績紀錄」，點頁面上方「＋ 新增考試成績」；也可在科目詳情的「考試紀錄」點「＋ 新增考試」。新增紀錄時選擇小考或大考。科目的主要考試日期與類型則在科目詳情按「編輯」設定。「月計劃」與「年度目標」可查看任務完成情況，總覽會列出尚未到期的考試倒數。'],
     ['06','修改勵志小語','在總覽點擊標語文字即可編輯；儲存後會顯示在學習與工作總覽，並隨帳號資料同步。'],
     ['07','使用 AI 問答','可用口語問法詢問待辦、日期、星期課程、成績及指定科目的進度。若問題不明確，AI 會在回覆旁提供可直接點選的建議問題；頁面下方也有常用問題。這是依規劃資料回覆的本機模擬服務。'],
     ['08','切換夜間模式','點頂部月亮按鈕切換夜間模式；再點一次可切回日間。選擇會保存在目前裝置。'],
