@@ -84,7 +84,10 @@ export function validateBackup(value) {
     validateUnits(subject.units, true, subject.id);
     for (const exam of subject.exams) if (typeof exam.name !== "string" || !validDate(exam.date) || !Number.isFinite(exam.score) || !Number.isFinite(exam.maxScore) || exam.maxScore <= 0 || exam.score < 0 || exam.score > exam.maxScore || (exam.type !== undefined && !["quiz", "major"].includes(exam.type))) throw new Error("考試分數、類型或日期不合法");
   }
-  for (const task of value.tasks) if (task.unitId !== undefined && (typeof task.unitId !== "string" || unitOwners.get(task.unitId) !== task.subjectId)) throw new Error("週任務對應的單元不正確");
+  for (const task of value.tasks) {
+    if (task.unitId !== undefined && (typeof task.unitId !== "string" || unitOwners.get(task.unitId) !== task.subjectId)) throw new Error("週任務對應的單元不正確");
+    if (task.topicUnitId !== undefined && (typeof task.topicUnitId !== "string" || unitOwners.get(task.topicUnitId) !== task.subjectId)) throw new Error("週任務所屬單元不正確");
+  }
   for (const project of value.projects) if (typeof project.name !== "string" || project.name.length > 60 || !Array.isArray(project.phases) || !Array.isArray(project.results)) throw new Error("工作項目資料格式不正確");
   for (const task of [...value.tasks, ...value.workTasks, ...value.suggestions]) {
     if (typeof task.title !== "string" || task.title.length > 120 || !validDate(task.date)) throw new Error("任務名稱或日期不合法");
