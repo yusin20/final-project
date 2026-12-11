@@ -304,3 +304,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .day-task-done{opacity:.65;text-decoration:line-through}
 :root[data-theme="dark"] .day-task-other{background:#44351f;color:#ffd18a}
 .day-task{background:var(--day-task-soft,var(--purple-soft));color:var(--day-task-color,#6d32a7)}
+.month-event-task{background:var(--day-task-soft,var(--blue-soft));color:var(--day-task-color,#285cb7)}
+.field input[type="color"]{height:42px;padding:4px;cursor:pointer}
