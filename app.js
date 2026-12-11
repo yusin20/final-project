@@ -2,13 +2,18 @@ import { dataService, validateBackup } from './data-service.js?v=20261211-quote-
 import { mockAuth } from './mock-auth.js';
 import { firebaseAuth } from './firebase-auth.js?v=20261211-account-picker-1';
 import { firebaseCloudData } from './firebase-cloud.js?v=20261211-firebase-cloud-3';
-import { aiService } from './ai-service.js?v=20261211-empty-ai-1';
+import { aiService } from './ai-service.js?v=20261211-flexible-ai-1';
 const palette = [
   { color: '#8b35e8', soft: '#f5edff' }, { color: '#3478f6', soft: '#ecf3ff' },
   { color: '#13b981', soft: '#e9f8f1' }, { color: '#ef9700', soft: '#fff4e4' },
   { color: '#ef476f', soft: '#fff0f3' }, { color: '#1994a6', soft: '#e7f7f8' }
 ];
 const viewNames = { dashboard: '總覽儀表板', weekly: '週計劃', otherTasks: '其他待辦', ai: 'AI 問答', guide: '使用教學', timetable: '課表', monthly: '月計劃', annual: '年度目標', grades: '成績紀錄', notifications: '通知中心', settings: '設定' };
+const aiQuickQuestions = [
+  ['今天待辦','我今天還要做什麼？'], ['本週任務','這週有哪些事情要完成？'],
+  ['每週課表','我這星期哪天有課？'], ['考試成績','最近的考試成績如何？'],
+  ['學習進度','目前各科進度怎麼樣？'], ['其他待辦','我的其他待辦還有哪些？']
+];
 const THEME_STORAGE_KEY = 'multi_progress_planner_theme_v1';
 const weekdayNames = ['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
 const today = new Date(); today.setHours(0,0,0,0);
@@ -72,7 +77,7 @@ if(!data.suggestions.length&&data.tasks.some(t=>t.suggested)){data.suggestions=d
 data.suggestions=data.suggestions.map(s=>({...s,mode:s.mode||(s.projectId?'work':'study')}));
 dataService.initialize(data);
 let activeView='dashboard', mode=localStorage.getItem('planner_mode')||'', modalKind=null, toastTimer, signedInUser=firebaseAuth.isConfigured?null:mockAuth.currentUser(), selectedOwnerId=null, pendingImport=null, viewMonth=isoToday.slice(0,7), weekOffset=0;
-let aiMessages=[{role:'assistant',content:'你好！你可以問我目前的待辦、課表或規劃進度。'}],aiWaiting=false;
+let aiMessages=[{role:'assistant',content:'你好！你可以用不同說法問待辦、課表、成績或進度，也可以點下方常用問題。'}],aiWaiting=false;
 let activeCloudUid=null, cloudSaveTimer=null, cloudSyncFailed=false, authStateVersion=0;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 function applyTheme(theme, persist=true){
@@ -163,18 +168,38 @@ function otherTasksView(){
   return `<div class="page-heading"><div><div class="page-kicker">PERSONAL SPACE</div><h1 class="page-title">其他事項待辦清單</h1><p class="page-subtitle">集中記錄不屬於學習或工作規劃的待辦事項。</p></div><div class="heading-actions"><button class="primary-button" data-action="add-other-task">＋ 新增待辦</button></div></div><section class="content-panel"><div class="section-heading"><div><h2>待辦事項</h2><p>完成後勾選即可收進已完成項目。</p></div><span class="other-todo-count">${pending} 項未完成</span></div>${items.length?`<div class="other-todo-list">${items.map(item=>`<article class="other-todo-row ${item.done?'done':''}"><input class="task-check" type="checkbox" data-action="toggle-other-task" data-id="${item.id}" ${item.done?'checked':''} aria-label="完成待辦：${esc(item.title)}"><div class="other-todo-copy"><div class="task-title">${esc(item.title)}</div><div class="task-meta">${item.dueDate?`預計日期：${fmtDate(item.dueDate,{year:'numeric',month:'2-digit',day:'2-digit'})}`:'未設定日期'}</div></div><div class="other-todo-actions"><button class="text-action" data-action="edit-other-task" data-id="${item.id}">編輯</button><button class="text-action muted" data-action="delete-other-task" data-id="${item.id}">刪除</button></div></article>`).join('')}</div>`:'<div class="empty-state">還沒有其他待辦事項，新增一項開始記錄。</div>'}</section>`
 }
 function aiView(){
-  return `<div class="page-heading"><div><div class="page-kicker">AI ASSISTANT</div><h1 class="page-title">AI 問答</h1><p class="page-subtitle">詢問你的課表、待辦與規劃進度。</p></div><span class="ai-mode-badge">模擬服務</span></div><section class="content-panel ai-panel"><div class="ai-notice">目前使用模擬 AI 服務，不會連接外部 AI API，也不會將資料傳送到外部服務。</div><div class="ai-chat" id="ai-chat" role="log" aria-live="polite">${aiMessages.map(message=>`<div class="ai-message ${message.role==='user'?'user':'assistant'}"><span class="ai-message-label">${message.role==='user'?'你':'AI 助理'}</span><p>${esc(message.content).replace(/\n/g,'<br>')}</p></div>`).join('')}${aiWaiting?'<div class="ai-message assistant"><span class="ai-message-label">AI 助理</span><p>正在整理你的資料…</p></div>':''}</div><form class="ai-question-form" id="ai-question-form"><label class="sr-only" for="ai-question">輸入問題</label><input id="ai-question" name="question" type="text" maxlength="300" placeholder="例如：我還有哪些待辦事項？" autocomplete="off" required ${aiWaiting?'disabled':''}><button class="primary-button" type="submit" ${aiWaiting?'disabled':''}>送出</button></form></section>`
+  const prompts=aiQuickQuestions.map(([label,question])=>`<button type="button" class="ai-prompt-button" data-action="ask-ai-question" data-question="${esc(question)}" ${aiWaiting?'disabled':''}>${label}</button>`).join('');
+  return `<div class="page-heading"><div><div class="page-kicker">AI ASSISTANT</div><h1 class="page-title">AI 問答</h1><p class="page-subtitle">可以換個說法詢問，或點選下方常用問題。</p></div><span class="ai-mode-badge">模擬服務</span></div><section class="content-panel ai-panel"><div class="ai-notice">目前使用本機模擬助理，會依你的規劃資料理解常見問法；不連接外部 AI API。</div><div class="ai-chat" id="ai-chat" role="log" aria-live="polite">${aiMessages.map(message=>`<div class="ai-message ${message.role==='user'?'user':'assistant'}"><span class="ai-message-label">${message.role==='user'?'你':'AI 助理'}</span><p>${esc(message.content).replace(/\n/g,'<br>')}</p></div>`).join('')}${aiWaiting?'<div class="ai-message assistant"><span class="ai-message-label">AI 助理</span><p>正在整理你的資料…</p></div>':''}</div><div class="ai-quick-questions" aria-label="常用問題"><span class="ai-quick-label">試試看</span>${prompts}</div><form class="ai-question-form" id="ai-question-form"><label class="sr-only" for="ai-question">輸入問題</label><input id="ai-question" name="question" type="text" maxlength="300" placeholder="例如：這週有哪些事情要完成？" autocomplete="off" required ${aiWaiting?'disabled':''}><button class="primary-button" type="submit" ${aiWaiting?'disabled':''}>送出</button></form></section>`
+}
+function askAI(question){
+  const text=String(question||'').trim();
+  if(!text||aiWaiting)return;
+  aiMessages.push({role:'user',content:text});
+  aiWaiting=true;
+  render();
+  $('#ai-question')?.focus();
+  aiService.ask(text,structuredClone(data)).then(answer=>{
+    aiMessages.push({role:'assistant',content:answer});
+    aiWaiting=false;
+    if(activeView==='ai')render();
+  }).catch(()=>{
+    aiMessages.push({role:'assistant',content:'目前無法整理資料，請稍後再試。'});
+    aiWaiting=false;
+    if(activeView==='ai')render();
+  });
 }
 function guideView(){
   const steps=[
-    ['01','登入與載入紀錄','選擇學習或工作規劃後使用 Google 登入。新帳號會從空白開始；再次登入會載入該帳號先前的雲端紀錄。'],
+    ['01','登入與切換 Google 帳號','選擇學習或工作規劃後使用 Google 登入。要換帳號時先登出，再登入並在 Google 畫面選擇帳號；登入後會載入該帳號的紀錄。'],
     ['02','建立你的規劃','學習模式可新增科目、單元與考試；工作模式可新增項目、階段與截止日。'],
     ['03','安排每週任務','到「週計劃」新增任務並設定日期。完成勾選後，總覽與目標進度會同步更新。'],
     ['04','使用課表與其他待辦','「課表」管理每週固定課程；「其他待辦」記錄不屬於學習或工作的個人事項。'],
     ['05','追蹤成績與目標','在「成績紀錄」新增考試分數；「月計劃」與「年度目標」查看任務完成情況。'],
     ['06','修改勵志小語','在總覽點擊標語文字即可編輯；儲存後會顯示在學習與工作總覽，並隨帳號資料同步。'],
-    ['07','使用 AI 問答','可詢問待辦、課表、成績或進度。目前是模擬服務，不會呼叫外部 AI API。'],
-    ['08','同步與備份','登入 Google 後，資料會同步到該帳號的 Firestore。可用「匯出備份」下載 JSON，或到設定匯入還原。']
+    ['07','使用 AI 問答','可用口語問法詢問待辦、今天或本週任務、課表、成績及各科進度。若回答沒有對上問題，點「試試看」的常用問題按鈕即可直接查詢。這是依規劃資料回覆的本機模擬服務。'],
+    ['08','切換夜間模式','點頂部月亮按鈕切換夜間模式；再點一次可切回日間。選擇會保存在目前裝置。'],
+    ['09','同步與備份','登入 Google 後，資料會同步到該帳號的 Firestore。可用「匯出備份」下載 JSON，或到設定匯入還原。'],
+    ['10','登出與個人資料','點頂部帳號按鈕登出 Google；每個帳號使用自己的規劃資料。清除資料前請先匯出備份。']
   ];
   return `<div class="page-heading"><div><div class="page-kicker">QUICK GUIDE</div><h1 class="page-title">使用教學</h1><p class="page-subtitle">用幾個步驟開始建立並追蹤自己的規劃。</p></div><button class="secondary-button" data-view="dashboard">回到總覽</button></div><section class="guide-grid">${steps.map(([number,title,description])=>`<article class="content-panel guide-card"><span class="guide-step">${number}</span><h2>${title}</h2><p>${description}</p></article>`).join('')}</section>`
 }
@@ -203,7 +228,7 @@ function onboardingView(){const root=$('#onboarding-root');if(mode&&signedInUser
 function render(){updateShell();const root=$('#page-content');root.innerHTML=activeView==='dashboard'?(mode==='work'?workDashboard():studyDashboard()):activeView==='detail'?ownerDetail():activeView==='weekly'?weeklyView():activeView==='timetable'?timetableView():activeView==='monthly'?monthlyView():activeView==='annual'?annualView():activeView==='grades'?gradesView():activeView==='notifications'?notificationsView():activeView==='otherTasks'?otherTasksView():activeView==='ai'?aiView():activeView==='guide'?guideView():settingsView();if(activeView==='dashboard')root.insertAdjacentHTML('beforeend',dashboardInbox());if(activeView==='settings')root.insertAdjacentHTML('beforeend',archivedPanel());updateShell();onboardingView();updateAuthUI();const chat=$('#ai-chat');if(chat)chat.scrollTop=chat.scrollHeight;}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),2300)}
 function firebaseErrorMessage(error){const code=error?.code||'';if(code==='firebase/not-configured')return '尚未設定 Firebase Web 應用程式。';if(code==='auth/unauthorized-domain')return '請先將目前網站網域加入 Firebase Authentication 的授權網域。';if(code==='auth/operation-not-allowed')return '請先在 Firebase Authentication 啟用 Google 登入。';if(code==='permission-denied'||code==='firestore/permission-denied')return 'Firestore 拒絕存取，請部署 firestore.rules 安全規則。';if(code==='auth/popup-closed-by-user')return '登入視窗已關閉。';if(code==='auth/network-request-failed')return '網路連線失敗，請檢查網路後重試。';return error?.message||'Firebase 連線失敗，請確認專案設定。'}
-async function applyFirebaseUser(user){const version=++authStateVersion;clearTimeout(cloudSaveTimer);activeCloudUid=null;cloudSyncFailed=false;if(!user){signedInUser=null;activeView='dashboard';selectedOwnerId=null;aiMessages=[{role:'assistant',content:'你好！你可以問我目前的待辦、課表或規劃進度。'}];render();return}try{const priorOwner=localStorage.getItem(CLOUD_OWNER_KEY);const fallback=priorOwner&&priorOwner!==user.uid?emptyData():structuredClone(data);const remote=await firebaseCloudData.load(user.uid);if(version!==authStateVersion)return;data=remote?validateBackup(remote):fallback;dataService.save(data);if(!remote)await firebaseCloudData.save(user.uid,data);if(version!==authStateVersion)return;localStorage.setItem(CLOUD_OWNER_KEY,user.uid);activeCloudUid=user.uid;signedInUser=user;aiMessages=[{role:'assistant',content:'你好！你可以問我目前的待辦、課表或規劃進度。'}];activeView='dashboard';render();toast(remote?'已載入你的 Firestore 雲端資料':'已建立 Firestore 雲端資料')}catch(error){if(version!==authStateVersion)return;signedInUser=user;activeCloudUid=null;render();toast(firebaseErrorMessage(error))}}
+async function applyFirebaseUser(user){const version=++authStateVersion;clearTimeout(cloudSaveTimer);activeCloudUid=null;cloudSyncFailed=false;if(!user){signedInUser=null;activeView='dashboard';selectedOwnerId=null;aiMessages=[{role:'assistant',content:'你好！你可以用不同說法問待辦、課表、成績或進度，也可以點下方常用問題。'}];render();return}try{const priorOwner=localStorage.getItem(CLOUD_OWNER_KEY);const fallback=priorOwner&&priorOwner!==user.uid?emptyData():structuredClone(data);const remote=await firebaseCloudData.load(user.uid);if(version!==authStateVersion)return;data=remote?validateBackup(remote):fallback;dataService.save(data);if(!remote)await firebaseCloudData.save(user.uid,data);if(version!==authStateVersion)return;localStorage.setItem(CLOUD_OWNER_KEY,user.uid);activeCloudUid=user.uid;signedInUser=user;aiMessages=[{role:'assistant',content:'你好！你可以用不同說法問待辦、課表、成績或進度，也可以點下方常用問題。'}];activeView='dashboard';render();toast(remote?'已載入你的 Firestore 雲端資料':'已建立 Firestore 雲端資料')}catch(error){if(version!==authStateVersion)return;signedInUser=user;activeCloudUid=null;render();toast(firebaseErrorMessage(error))}}
 function handleFirebaseAuthError(error){console.error('Firebase Authentication 初始化失敗',error);toast(firebaseErrorMessage(error))}
 function updateAuthUI(){const button=$('.google-login-button'),label=$('.auth-button-label'),name=$('#sidebar-account-name'),accountLabel=$('#sidebar-account-label');const action=firebaseAuth.isConfigured?(signedInUser?'google-sign-out':'google-sign-in'):(signedInUser?'mock-logout':'mock-login');const loginLabel=firebaseAuth.isConfigured?(signedInUser?'登出 Google':'使用 Google 登入'):(signedInUser?'登出示範帳號':'登入示範帳號');if(button){button.classList.toggle('signed-in',Boolean(signedInUser));button.dataset.action=action;button.title=signedInUser?.email||loginLabel;if(label)label.textContent=loginLabel;button.setAttribute('aria-label',loginLabel)}if(name)name.textContent=signedInUser?.displayName||'學習者';if(accountLabel)accountLabel.textContent=signedInUser?.email||(activeCloudUid?'Firestore 雲端資料':'個人工作空間');}
 function openModal(kind,extra={}){modalKind=kind;const root=$('#modal-root');let title='',fields='';const subjectOptions=data.subjects.map(s=>`<option value="${s.id}" ${extra.ownerId===s.id?'selected':''}>${esc(s.name)}</option>`).join('');const projectOptions=data.projects.map(p=>`<option value="${p.id}" ${extra.ownerId===p.id?'selected':''}>${esc(p.name)}</option>`).join('');
@@ -249,6 +274,7 @@ function handleAction(e){const target=e.target.closest('[data-action],[data-view
  if(target.dataset.view){activeView=target.dataset.view;$('#workspace-sidebar').classList.remove('mobile-open');render();return}
  if(target.dataset.mode){mode=target.dataset.mode;localStorage.setItem('planner_mode',mode);activeView='dashboard';render();return}
  if(!a)return;
+ if(a==='ask-ai-question'){askAI(target.dataset.question);return}
  if(a==='toggle-theme'){applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');return}
  if(a==='choose-mode'){mode=target.dataset.mode;localStorage.setItem('planner_mode',mode);render();return}
  if(a==='back-to-mode'){mode='';localStorage.removeItem('planner_mode');render();return}
@@ -288,20 +314,7 @@ document.addEventListener('submit', event => {
   if (event.target.id !== 'ai-question-form') return;
   event.preventDefault();
   const question = new FormData(event.target).get('question')?.trim();
-  if (!question || aiWaiting) return;
-  aiMessages.push({role:'user',content:question});
-  aiWaiting = true;
-  render();
-  $('#ai-question')?.focus();
-  aiService.ask(question, structuredClone(data)).then(answer => {
-    aiMessages.push({role:'assistant',content:answer});
-    aiWaiting = false;
-    if (activeView === 'ai') render();
-  }).catch(() => {
-    aiMessages.push({role:'assistant',content:'目前無法整理資料，請稍後再試。'});
-    aiWaiting = false;
-    if (activeView === 'ai') render();
-  });
+  askAI(question);
 });
 document.addEventListener('change',e=>{const el=e.target;if(el.matches('[data-action="toggle-task"]')){const id=el.dataset.id,t=[...data.tasks,...data.workTasks].find(x=>x.id===id);if(t){t.done=el.checked;save();render()}}if(el.matches('[data-action="toggle-phase"]')){const p=projectById(el.dataset.project),ph=p?.phases.find(x=>x.id===el.dataset.id);if(ph){ph.done=el.checked;save();render()}}if(el.matches('[data-action="toggle-unit"]')){const s=subjectById(el.dataset.owner),u=s?.units.find(x=>x.id===el.dataset.id);if(u){u.done=el.checked;save();render()}}if(el.matches('[data-action="select-grade-subject"]')){data.selectedGradeSubject=el.value;save();render()}if(el.matches('[data-action="change-month"]')&&el.value){viewMonth=el.value;render()}if(el.id==='import-file'&&el.files[0]){importData(el.files[0]);el.value=''}});
 document.addEventListener('change',e=>{const el=e.target;if(!el.matches('[data-action="toggle-other-task"]'))return;const item=data.otherTasks.find(x=>x.id===el.dataset.id);if(item){item.done=el.checked;save();render()}});
