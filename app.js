@@ -155,8 +155,9 @@ function guideView(){
     ['03','安排每週任務','到「週計劃」新增任務並設定日期。完成勾選後，總覽與目標進度會同步更新。'],
     ['04','使用課表與其他待辦','「課表」管理每週固定課程；「其他待辦」記錄不屬於學習或工作的個人事項。'],
     ['05','追蹤成績與目標','在「成績紀錄」新增考試分數；「月計劃」與「年度目標」查看任務完成情況。'],
-    ['06','使用 AI 問答','可詢問待辦、課表、成績或進度。目前是模擬服務，不會呼叫外部 AI API。'],
-    ['07','同步與備份','登入 Google 後，資料會同步到該帳號的 Firestore。可用「匯出備份」下載 JSON，或到設定匯入還原。']
+    ['06','修改勵志小語','在總覽點擊標語文字即可編輯；儲存後會顯示在學習與工作總覽，並隨帳號資料同步。'],
+    ['07','使用 AI 問答','可詢問待辦、課表、成績或進度。目前是模擬服務，不會呼叫外部 AI API。'],
+    ['08','同步與備份','登入 Google 後，資料會同步到該帳號的 Firestore。可用「匯出備份」下載 JSON，或到設定匯入還原。']
   ];
   return `<div class="page-heading"><div><div class="page-kicker">QUICK GUIDE</div><h1 class="page-title">使用教學</h1><p class="page-subtitle">用幾個步驟開始建立並追蹤自己的規劃。</p></div><button class="secondary-button" data-view="dashboard">回到總覽</button></div><section class="guide-grid">${steps.map(([number,title,description])=>`<article class="content-panel guide-card"><span class="guide-step">${number}</span><h2>${title}</h2><p>${description}</p></article>`).join('')}</section>`
 }
