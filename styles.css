@@ -316,3 +316,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .scheduled-badge{display:inline-flex;align-items:center;padding:4px 7px;border-radius:999px;background:var(--green-soft);color:#137650;font-size:10px;font-weight:650}
 :root[data-theme="dark"] .scheduled-badge{background:#1e3b32;color:#82d9b2}
 @media(max-width:767px){.other-todo-actions{white-space:normal}}
+
+/* Daily task ordering */
+.task-row[data-sort-item]{grid-template-columns:18px 20px minmax(0,1fr) auto}
+.task-row[data-sort-item] .task-actions{grid-column:3/5}
+.task-drag-handle{width:18px;height:24px;padding:0;border:0;background:transparent;color:#9a9a9a;font:inherit;font-size:18px;line-height:1;cursor:grab;touch-action:none;display:grid;place-items:center;user-select:none}
+.task-drag-handle:hover,.task-drag-handle:focus-visible{color:var(--purple)}
+.task-drag-handle:active{cursor:grabbing}
+[data-sort-item].sorting{opacity:.48;outline:1px dashed var(--purple);outline-offset:-2px}
+.weekly-task-sort-list .task-row[data-sort-item]{padding-left:2px;padding-right:2px}
+.day-task-sort-item{display:flex;align-items:stretch;gap:2px;margin:5px 0;touch-action:pan-y}
+.day-task-sort-item .day-task{flex:1;min-width:0;margin:0}
+.day-task-drag-handle{align-self:center;flex:none}
+@media(max-width:767px){
+ .task-row[data-sort-item]{grid-template-columns:18px 20px minmax(0,1fr) auto;gap:7px}
+ .task-drag-handle{min-height:28px;font-size:20px}
+ .day-task-sort-item{gap:1px}
+ .day-task-drag-handle{width:20px}
+}

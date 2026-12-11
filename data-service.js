@@ -45,6 +45,8 @@ export function validateBackup(value) {
   if (!value || typeof value !== "object" || value.schemaVersion !== 1) throw new Error("備份版本不相容");
   if (value.timetable === undefined) value.timetable = [];
   if (value.otherTasks === undefined) value.otherTasks = [];
+  if (value.taskOrderByDate === undefined) value.taskOrderByDate = {};
+  if (!value.taskOrderByDate || typeof value.taskOrderByDate !== "object" || Array.isArray(value.taskOrderByDate)) throw new Error("每日任務順序格式不正確");
   for (const subject of value.subjects || []) if (subject && subject.plannedExams === undefined) subject.plannedExams = [];
   if (value.dashboardQuote !== undefined && (typeof value.dashboardQuote !== "string" || value.dashboardQuote.length > 120)) throw new Error("勵志小語格式不正確");
   for (const key of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions", "timetable", "otherTasks"]) {
@@ -84,7 +86,13 @@ export function validateBackup(value) {
   }
   for (const task of value.tasks) if (task.unitId !== undefined && (typeof task.unitId !== "string" || unitOwners.get(task.unitId) !== task.subjectId)) throw new Error("週任務對應的單元不正確");
   for (const project of value.projects) if (typeof project.name !== "string" || project.name.length > 60 || !Array.isArray(project.phases) || !Array.isArray(project.results)) throw new Error("工作項目資料格式不正確");
-  for (const task of [...value.tasks, ...value.workTasks, ...value.suggestions]) if (typeof task.title !== "string" || task.title.length > 120 || !validDate(task.date)) throw new Error("任務名稱或日期不合法");
+  for (const task of [...value.tasks, ...value.workTasks, ...value.suggestions]) {
+    if (typeof task.title !== "string" || task.title.length > 120 || !validDate(task.date)) throw new Error("任務名稱或日期不合法");
+    if (task.scheduleDates !== undefined && (!Array.isArray(task.scheduleDates) || task.scheduleDates.some(date => !validDate(date)))) throw new Error("任務排程日期格式不正確");
+  }
+  for (const [date, order] of Object.entries(value.taskOrderByDate)) {
+    if (!validDate(date) || !Array.isArray(order) || order.some(key => typeof key !== "string" || !key || key.length > 200) || new Set(order).size !== order.length) throw new Error("每日任務順序格式不正確");
+  }
   for (const goal of value.monthlyGoals) if (typeof goal.title !== "string" || !/^\d{4}-\d{2}$/.test(goal.month) || !["study", "work"].includes(goal.mode)) throw new Error("月目標格式不正確");
   const validTime = time => typeof time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
   for (const item of value.timetable) if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 80 || !Number.isInteger(item.dayOfWeek) || item.dayOfWeek < 1 || item.dayOfWeek > 7 || !validTime(item.startTime) || !validTime(item.endTime) || item.startTime >= item.endTime || (item.location && item.location.length > 80) || (item.teacher && item.teacher.length > 60) || (item.note && item.note.length > 120)) throw new Error("課表課程資料不合法");
