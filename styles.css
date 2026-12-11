@@ -300,3 +300,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .duration-picker select:disabled{opacity:.6}
 :root[data-theme="dark"] .duration-picker select{background:#17181e;border-color:#454752;color:#e7e8ee;color-scheme:dark}
 @media(max-width:380px){.duration-picker{gap:5px}.duration-picker select{min-width:58px;padding:8px 5px}.duration-picker select[name="durationMinutes"]{min-width:68px}}
+.day-task-other{background:var(--orange-soft);color:#925a00}
+.day-task-done{opacity:.65;text-decoration:line-through}
+:root[data-theme="dark"] .day-task-other{background:#44351f;color:#ffd18a}
