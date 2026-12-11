@@ -45,6 +45,7 @@ export function validateBackup(value) {
   if (!value || typeof value !== "object" || value.schemaVersion !== 1) throw new Error("備份版本不相容");
   if (value.timetable === undefined) value.timetable = [];
   if (value.otherTasks === undefined) value.otherTasks = [];
+  if (value.dashboardQuote !== undefined && (typeof value.dashboardQuote !== "string" || value.dashboardQuote.length > 120)) throw new Error("勵志小語格式不正確");
   for (const key of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions", "timetable", "otherTasks"]) {
     if (!Array.isArray(value[key])) throw new Error(`備份資料缺少 ${key}`);
   }

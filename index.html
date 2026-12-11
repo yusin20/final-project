@@ -7,7 +7,15 @@
   <meta name="description" content="把年度目標拆成每月進度與每週任務，清楚追蹤學習與工作進度。">
   <title>多維度進度規劃系統</title>
   <link rel="stylesheet" href="styles.css?v=20261211-guide-1">
-  <script type="module" src="app.js?v=20261211-guide-1"></script>
+  <script type="module" src="app.js?v=20261211-quote-1"></script>
+  <script>if(location.protocol==='file:')document.documentElement.classList.add('file-protocol-open')</script>
+  <style>
+    #file-protocol-help{display:none}
+    html.file-protocol-open body>.app-shell,html.file-protocol-open body>#onboarding-root,html.file-protocol-open body>#modal-root,html.file-protocol-open body>#import-file,html.file-protocol-open body>#toast{display:none!important}
+    html.file-protocol-open #file-protocol-help{display:grid;min-height:100vh;place-items:center;padding:24px;background:#f7f5fa;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color:#292534}
+    .file-protocol-card{max-width:520px;padding:32px;border:1px solid #e9e3ef;border-radius:18px;background:#fff;box-shadow:0 10px 32px #21162a12}
+    .file-protocol-card h1{margin:0 0 12px;font-size:24px}.file-protocol-card p{color:#686270;line-height:1.8}.file-protocol-card a{display:inline-flex;margin-top:10px;padding:11px 16px;border-radius:10px;background:#8b35e8;color:#fff;text-decoration:none;font-weight:650}
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -73,6 +81,7 @@
       <button data-view="settings"><span class="mobile-nav-icon">···</span><small>設定</small></button>
     </nav>
   </div>
+  <section id="file-protocol-help" aria-labelledby="file-protocol-title"><div class="file-protocol-card"><h1 id="file-protocol-title">請使用正式網站開啟</h1><p>你目前直接開啟了電腦中的 index.html。這個系統使用 JavaScript 模組，瀏覽器可能會封鎖 file:// 網址的載入，因此畫面無法顯示。</p><p>請改用 GitHub Pages 網址；登入後仍可載入你的雲端紀錄。</p><a href="https://yusin20.github.io/final-project/">開啟多維度進度規劃系統 →</a></div></section>
   <div id="onboarding-root"></div>
   <div id="modal-root"></div>
   <input id="import-file" type="file" accept="application/json,.json" hidden>
