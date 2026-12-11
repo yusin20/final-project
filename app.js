@@ -1,6 +1,6 @@
 import { dataService, validateBackup } from './data-service.js?v=20261211-quote-1';
 import { mockAuth } from './mock-auth.js';
-import { firebaseAuth } from './firebase-auth.js?v=20261211-firebase-cloud-3';
+import { firebaseAuth } from './firebase-auth.js?v=20261211-account-picker-1';
 import { firebaseCloudData } from './firebase-cloud.js?v=20261211-firebase-cloud-3';
 import { aiService } from './ai-service.js?v=20261211-empty-ai-1';
 const palette = [

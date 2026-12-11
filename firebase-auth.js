@@ -25,6 +25,7 @@ export const firebaseAuth = {
   async signIn() {
     const { auth, authSdk } = await getFirebaseClient();
     const provider = new authSdk.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
     if (/iPhone|iPad|Android/i.test(navigator.userAgent)) {
       await authSdk.signInWithRedirect(auth, provider);
       return null;
