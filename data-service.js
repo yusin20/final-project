@@ -63,7 +63,7 @@ export function validateBackup(value) {
       if (!unit || typeof unit.id !== "string" || !unit.id || unitIds.has(unit.id) || typeof unit.name !== "string" || !unit.name.trim() || unit.name.length > 100 || typeof unit.done !== "boolean") throw new Error("單元資料格式不正確");
       unitIds.add(unit.id);
       if (unit.children !== undefined) {
-        if (!allowBranches || !Array.isArray(unit.children)) throw new Error("分支單元格式不正確");
+        if (!allowBranches || !Array.isArray(unit.children)) throw new Error("單元任務格式不正確");
         validateUnits(unit.children, false);
       }
     }
