@@ -59,13 +59,15 @@ export function validateBackup(value) {
     }
   }
   const unitIds = new Set();
-  const validateUnits = (units, allowBranches = true) => {
+  const unitOwners = new Map();
+  const validateUnits = (units, allowBranches = true, ownerId = "") => {
     for (const unit of units) {
       if (!unit || typeof unit.id !== "string" || !unit.id || unitIds.has(unit.id) || typeof unit.name !== "string" || !unit.name.trim() || unit.name.length > 100 || typeof unit.done !== "boolean") throw new Error("單元資料格式不正確");
       unitIds.add(unit.id);
+      unitOwners.set(unit.id, ownerId);
       if (unit.children !== undefined) {
         if (!allowBranches || !Array.isArray(unit.children)) throw new Error("單元任務格式不正確");
-        validateUnits(unit.children, false);
+        validateUnits(unit.children, false, ownerId);
       }
     }
   };
@@ -77,9 +79,10 @@ export function validateBackup(value) {
       if (!plan || typeof plan.id !== "string" || !plan.id || ids.has(plan.id) || typeof plan.name !== "string" || !plan.name.trim() || plan.name.length > 100 || !validDate(plan.date) || !["quiz", "major"].includes(plan.type) || typeof plan.scope !== "string" || !plan.scope.trim() || plan.scope.length > 500) throw new Error("考試計畫資料不正確");
       ids.add(plan.id);
     }
-    validateUnits(subject.units);
+    validateUnits(subject.units, true, subject.id);
     for (const exam of subject.exams) if (typeof exam.name !== "string" || !validDate(exam.date) || !Number.isFinite(exam.score) || !Number.isFinite(exam.maxScore) || exam.maxScore <= 0 || exam.score < 0 || exam.score > exam.maxScore || (exam.type !== undefined && !["quiz", "major"].includes(exam.type))) throw new Error("考試分數、類型或日期不合法");
   }
+  for (const task of value.tasks) if (task.unitId !== undefined && (typeof task.unitId !== "string" || unitOwners.get(task.unitId) !== task.subjectId)) throw new Error("週任務對應的單元不正確");
   for (const project of value.projects) if (typeof project.name !== "string" || project.name.length > 60 || !Array.isArray(project.phases) || !Array.isArray(project.results)) throw new Error("工作項目資料格式不正確");
   for (const task of [...value.tasks, ...value.workTasks, ...value.suggestions]) if (typeof task.title !== "string" || task.title.length > 120 || !validDate(task.date)) throw new Error("任務名稱或日期不合法");
   for (const goal of value.monthlyGoals) if (typeof goal.title !== "string" || !/^\d{4}-\d{2}$/.test(goal.month) || !["study", "work"].includes(goal.mode)) throw new Error("月目標格式不正確");
