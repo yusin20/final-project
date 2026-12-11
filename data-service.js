@@ -44,7 +44,8 @@ export const dataService = {
 export function validateBackup(value) {
   if (!value || typeof value !== "object" || value.schemaVersion !== 1) throw new Error("備份版本不相容");
   if (value.timetable === undefined) value.timetable = [];
-  for (const key of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions", "timetable"]) {
+  if (value.otherTasks === undefined) value.otherTasks = [];
+  for (const key of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions", "timetable", "otherTasks"]) {
     if (!Array.isArray(value[key])) throw new Error(`備份資料缺少 ${key}`);
   }
   const ids = new Set();
@@ -64,5 +65,6 @@ export function validateBackup(value) {
   for (const goal of value.monthlyGoals) if (typeof goal.title !== "string" || !/^\d{4}-\d{2}$/.test(goal.month) || !["study", "work"].includes(goal.mode)) throw new Error("月目標格式不正確");
   const validTime = time => typeof time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
   for (const item of value.timetable) if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 80 || !Number.isInteger(item.dayOfWeek) || item.dayOfWeek < 1 || item.dayOfWeek > 7 || !validTime(item.startTime) || !validTime(item.endTime) || item.startTime >= item.endTime || (item.location && item.location.length > 80) || (item.teacher && item.teacher.length > 60) || (item.note && item.note.length > 120)) throw new Error("課表課程資料不合法");
+  for (const task of value.otherTasks) if (typeof task.title !== "string" || !task.title.trim() || task.title.length > 120 || typeof task.done !== "boolean" || (task.dueDate && !validDate(task.dueDate))) throw new Error("其他待辦資料格式不正確");
   return value;
 }
