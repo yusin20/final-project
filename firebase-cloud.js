@@ -1,4 +1,4 @@
-import { getFirebaseClient } from './firebase-client.js';
+import { getFirebaseClient } from './firebase-client.js?v=20261211-firebase-cloud-3';
 
 export const firebaseCloudData = {
   async load(uid) {
