@@ -229,6 +229,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ai-prompt-button{padding:7px 11px;border:1px solid #e5d9f1;border-radius:999px;background:#faf7fd;color:#6f438f;font:inherit;font-size:11px;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
 .ai-prompt-button:hover{background:#f1e8fb;border-color:#cfb3e8;transform:translateY(-1px)}
 .ai-prompt-button:disabled{opacity:.55;cursor:wait;transform:none}
+.ai-reply-options{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 :root[data-theme="dark"] .ai-quick-label{color:#afb1bc}
 :root[data-theme="dark"] .ai-prompt-button{background:#30263b;border-color:#4c3a5e;color:#dfc7f5}
 :root[data-theme="dark"] .ai-prompt-button:hover{background:#3b2d49;border-color:#70558a}

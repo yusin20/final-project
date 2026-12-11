@@ -2,7 +2,7 @@ import { dataService, validateBackup } from './data-service.js?v=20261211-quote-
 import { mockAuth } from './mock-auth.js';
 import { firebaseAuth } from './firebase-auth.js?v=20261211-account-picker-1';
 import { firebaseCloudData } from './firebase-cloud.js?v=20261211-firebase-cloud-3';
-import { aiService } from './ai-service.js?v=20261211-flexible-ai-1';
+import { aiService } from './ai-service.js?v=20261211-flexible-ai-2';
 const palette = [
   { color: '#8b35e8', soft: '#f5edff' }, { color: '#3478f6', soft: '#ecf3ff' },
   { color: '#13b981', soft: '#e9f8f1' }, { color: '#ef9700', soft: '#fff4e4' },
@@ -169,7 +169,8 @@ function otherTasksView(){
 }
 function aiView(){
   const prompts=aiQuickQuestions.map(([label,question])=>`<button type="button" class="ai-prompt-button" data-action="ask-ai-question" data-question="${esc(question)}" ${aiWaiting?'disabled':''}>${label}</button>`).join('');
-  return `<div class="page-heading"><div><div class="page-kicker">AI ASSISTANT</div><h1 class="page-title">AI 問答</h1><p class="page-subtitle">可以換個說法詢問，或點選下方常用問題。</p></div><span class="ai-mode-badge">模擬服務</span></div><section class="content-panel ai-panel"><div class="ai-notice">目前使用本機模擬助理，會依你的規劃資料理解常見問法；不連接外部 AI API。</div><div class="ai-chat" id="ai-chat" role="log" aria-live="polite">${aiMessages.map(message=>`<div class="ai-message ${message.role==='user'?'user':'assistant'}"><span class="ai-message-label">${message.role==='user'?'你':'AI 助理'}</span><p>${esc(message.content).replace(/\n/g,'<br>')}</p></div>`).join('')}${aiWaiting?'<div class="ai-message assistant"><span class="ai-message-label">AI 助理</span><p>正在整理你的資料…</p></div>':''}</div><div class="ai-quick-questions" aria-label="常用問題"><span class="ai-quick-label">試試看</span>${prompts}</div><form class="ai-question-form" id="ai-question-form"><label class="sr-only" for="ai-question">輸入問題</label><input id="ai-question" name="question" type="text" maxlength="300" placeholder="例如：這週有哪些事情要完成？" autocomplete="off" required ${aiWaiting?'disabled':''}><button class="primary-button" type="submit" ${aiWaiting?'disabled':''}>送出</button></form></section>`
+  const messages=aiMessages.map(message=>`<div class="ai-message ${message.role==='user'?'user':'assistant'}"><span class="ai-message-label">${message.role==='user'?'你':'AI 助理'}</span><p>${esc(message.content).replace(/\n/g,'<br>')}</p>${message.suggestions?.length?`<div class="ai-reply-options" aria-label="建議問題">${message.suggestions.map(question=>`<button type="button" class="ai-prompt-button" data-action="ask-ai-question" data-question="${esc(question)}" ${aiWaiting?'disabled':''}>${esc(question)}</button>`).join('')}</div>`:''}</div>`).join('');
+  return `<div class="page-heading"><div><div class="page-kicker">AI ASSISTANT</div><h1 class="page-title">AI 問答</h1><p class="page-subtitle">可以換個說法詢問，或點選下方常用問題。</p></div><span class="ai-mode-badge">模擬服務</span></div><section class="content-panel ai-panel"><div class="ai-notice">目前使用本機模擬助理，會依你的規劃資料理解常見問法；不連接外部 AI API。</div><div class="ai-chat" id="ai-chat" role="log" aria-live="polite">${messages}${aiWaiting?'<div class="ai-message assistant"><span class="ai-message-label">AI 助理</span><p>正在整理你的資料…</p></div>':''}</div><div class="ai-quick-questions" aria-label="常用問題"><span class="ai-quick-label">試試看</span>${prompts}</div><form class="ai-question-form" id="ai-question-form"><label class="sr-only" for="ai-question">輸入問題</label><input id="ai-question" name="question" type="text" maxlength="300" placeholder="例如：這週有哪些事情要完成？" autocomplete="off" required ${aiWaiting?'disabled':''}><button class="primary-button" type="submit" ${aiWaiting?'disabled':''}>送出</button></form></section>`
 }
 function askAI(question){
   const text=String(question||'').trim();
@@ -178,8 +179,8 @@ function askAI(question){
   aiWaiting=true;
   render();
   $('#ai-question')?.focus();
-  aiService.ask(text,structuredClone(data)).then(answer=>{
-    aiMessages.push({role:'assistant',content:answer});
+  aiService.ask(text,structuredClone(data)).then(result=>{
+    aiMessages.push({role:'assistant',content:result.text,suggestions:result.suggestions||[]});
     aiWaiting=false;
     if(activeView==='ai')render();
   }).catch(()=>{
@@ -196,7 +197,7 @@ function guideView(){
     ['04','使用課表與其他待辦','「課表」管理每週固定課程；「其他待辦」記錄不屬於學習或工作的個人事項。'],
     ['05','追蹤成績與目標','在「成績紀錄」新增考試分數；「月計劃」與「年度目標」查看任務完成情況。'],
     ['06','修改勵志小語','在總覽點擊標語文字即可編輯；儲存後會顯示在學習與工作總覽，並隨帳號資料同步。'],
-    ['07','使用 AI 問答','可用口語問法詢問待辦、今天或本週任務、課表、成績及各科進度。若回答沒有對上問題，點「試試看」的常用問題按鈕即可直接查詢。這是依規劃資料回覆的本機模擬服務。'],
+    ['07','使用 AI 問答','可用口語問法詢問待辦、日期、星期課程、成績及指定科目的進度。若問題不明確，AI 會在回覆旁提供可直接點選的建議問題；頁面下方也有常用問題。這是依規劃資料回覆的本機模擬服務。'],
     ['08','切換夜間模式','點頂部月亮按鈕切換夜間模式；再點一次可切回日間。選擇會保存在目前裝置。'],
     ['09','同步與備份','登入 Google 後，資料會同步到該帳號的 Firestore。可用「匯出備份」下載 JSON，或到設定匯入還原。'],
     ['10','登出與個人資料','點頂部帳號按鈕登出 Google；每個帳號使用自己的規劃資料。清除資料前請先匯出備份。']
