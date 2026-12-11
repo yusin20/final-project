@@ -9,6 +9,7 @@ const palette = [
   { color: '#ef476f', soft: '#fff0f3' }, { color: '#1994a6', soft: '#e7f7f8' }
 ];
 const viewNames = { dashboard: '總覽儀表板', weekly: '週計劃', otherTasks: '其他待辦', ai: 'AI 問答', guide: '使用教學', timetable: '課表', monthly: '月計劃', annual: '年度目標', grades: '成績紀錄', notifications: '通知中心', settings: '設定' };
+const THEME_STORAGE_KEY = 'multi_progress_planner_theme_v1';
 const weekdayNames = ['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
 const today = new Date(); today.setHours(0,0,0,0);
 const addDays = (base, n) => { const d = new Date(base); d.setDate(d.getDate()+n); return localISO(d); };
@@ -74,6 +75,22 @@ let activeView='dashboard', mode=localStorage.getItem('planner_mode')||'', modal
 let aiMessages=[{role:'assistant',content:'你好！你可以問我目前的待辦、課表或規劃進度。'}],aiWaiting=false;
 let activeCloudUid=null, cloudSaveTimer=null, cloudSyncFailed=false, authStateVersion=0;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function applyTheme(theme, persist=true){
+  const dark=theme==='dark';
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  const colorMeta=$('meta[name="theme-color"]');
+  if(colorMeta)colorMeta.content=dark?'#15161b':'#1d1d1d';
+  $$('[data-action="toggle-theme"]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(dark));
+    button.setAttribute('aria-label',dark?'切換日間模式':'切換夜間模式');
+    button.title=dark?'切換日間模式':'切換夜間模式';
+    const icon=button.querySelector('.theme-toggle-icon');
+    const label=button.querySelector('.theme-toggle-label');
+    if(icon)icon.textContent=dark?'☀':'☾';
+    if(label)label.textContent=dark?'日間':'夜間';
+  });
+  if(persist){try{localStorage.setItem(THEME_STORAGE_KEY,dark?'dark':'light')}catch{}}
+}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=s=>s?.units?.length?Math.round(s.units.filter(x=>x.done).length/s.units.length*100):null;
 const pctLabel=s=>pct(s)===null?'尚未設定':`${pct(s)}%`;
@@ -232,6 +249,7 @@ function handleAction(e){const target=e.target.closest('[data-action],[data-view
  if(target.dataset.view){activeView=target.dataset.view;$('#workspace-sidebar').classList.remove('mobile-open');render();return}
  if(target.dataset.mode){mode=target.dataset.mode;localStorage.setItem('planner_mode',mode);activeView='dashboard';render();return}
  if(!a)return;
+ if(a==='toggle-theme'){applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');return}
  if(a==='choose-mode'){mode=target.dataset.mode;localStorage.setItem('planner_mode',mode);render();return}
  if(a==='back-to-mode'){mode='';localStorage.removeItem('planner_mode');render();return}
  if(a==='google-sign-in'){firebaseAuth.signIn().catch(error=>toast(firebaseErrorMessage(error)));return}
@@ -288,5 +306,6 @@ document.addEventListener('submit', event => {
 document.addEventListener('change',e=>{const el=e.target;if(el.matches('[data-action="toggle-task"]')){const id=el.dataset.id,t=[...data.tasks,...data.workTasks].find(x=>x.id===id);if(t){t.done=el.checked;save();render()}}if(el.matches('[data-action="toggle-phase"]')){const p=projectById(el.dataset.project),ph=p?.phases.find(x=>x.id===el.dataset.id);if(ph){ph.done=el.checked;save();render()}}if(el.matches('[data-action="toggle-unit"]')){const s=subjectById(el.dataset.owner),u=s?.units.find(x=>x.id===el.dataset.id);if(u){u.done=el.checked;save();render()}}if(el.matches('[data-action="select-grade-subject"]')){data.selectedGradeSubject=el.value;save();render()}if(el.matches('[data-action="change-month"]')&&el.value){viewMonth=el.value;render()}if(el.id==='import-file'&&el.files[0]){importData(el.files[0]);el.value=''}});
 document.addEventListener('change',e=>{const el=e.target;if(!el.matches('[data-action="toggle-other-task"]'))return;const item=data.otherTasks.find(x=>x.id===el.dataset.id);if(item){item.done=el.checked;save();render()}});
 document.addEventListener('keydown',e=>{const card=e.target.closest('[data-open-owner]');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();card.click()}if(e.key==='Escape'&&modalKind)closeModal()});
+try{applyTheme(localStorage.getItem(THEME_STORAGE_KEY)==='dark'?'dark':'light',false)}catch{applyTheme('light',false)}
 render();
 if(firebaseAuth.isConfigured)firebaseAuth.watch(applyFirebaseUser,handleFirebaseAuthError).catch(handleFirebaseAuthError);
