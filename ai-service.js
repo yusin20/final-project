@@ -83,6 +83,31 @@ function scopedTaskItems(items, owner) {
   return items.filter(item => item.owner === owner.name);
 }
 
+function recommendationAnswer(items, owner, timeframe) {
+  let candidates = scopedTaskItems(items, owner);
+  let period = '';
+  if (timeframe === 'today') {
+    candidates = candidates.filter(item => item.date === today);
+    period = '今天';
+  } else if (timeframe === 'tomorrow') {
+    const date = new Date(`${today}T00:00:00`);
+    date.setDate(date.getDate() + 1);
+    candidates = candidates.filter(item => item.date === toIsoDate(date));
+    period = '明天';
+  } else if (timeframe === 'thisWeek' || timeframe === 'nextWeek') {
+    const [first, last] = dateRangeFor(timeframe === 'nextWeek' ? '下週' : '本週');
+    candidates = candidates.filter(item => item.date && item.date >= first && item.date <= last);
+    period = timeframe === 'nextWeek' ? '下週' : '本週';
+  }
+  candidates.sort((a, b) => (a.date || '9999-12-31').localeCompare(b.date || '9999-12-31'));
+  if (!candidates.length) return `${period ? `${period}目前` : '目前'}沒有未完成事項。可以先到週計劃新增一個小任務。`;
+  const first = candidates[0];
+  const second = candidates[1];
+  const label = period ? `${period}建議先做` : '建議先做';
+  const date = first.date ? `（${first.date < today ? '已逾期，' : ''}${dateLabel(first.date)}）` : '';
+  return `${label}：${first.title}${first.owner ? `（${first.owner}）` : ''}${date}。${second ? `接著可以做「${second.title}」${second.date ? `（${dateLabel(second.date)}）` : ''}。` : '完成後再回來安排下一項。'}`;
+}
+
 function answerFor(question, data) {
   const q = cleanQuestion(question);
   const items = pendingItems(data);
@@ -111,6 +136,11 @@ function answerFor(question, data) {
   if (hasAny(q, ['其他待辦', '其他事項', '生活待辦', '個人待辦'])) {
     const other = (data.otherTasks || []).filter(item => !item.done).map(item => ({...item, date: item.dueDate, owner: ''}));
     return taskListAnswer(other, '其他待辦目前');
+  }
+
+  const asksForRecommendation = hasAny(q, ['建議', '推薦', '比較好', '先做什麼', '先做哪個', '先做哪一個', '優先', '可以做什麼', '我能做什麼', '下一步', '應該先']);
+  if (asksForRecommendation) {
+    return recommendationAnswer(items, owner, taskTimeframe(q));
   }
 
   if (asksForTasks) {
