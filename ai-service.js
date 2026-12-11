@@ -123,7 +123,7 @@ function answerFor(question, data) {
     const subjects = (data.subjects || []).filter(subject => !owner || subject.id === owner.id);
     const exams = subjects.flatMap(subject => (subject.exams || []).map(exam => ({...exam, subject: subject.name}))).sort((a, b) => b.date.localeCompare(a.date));
     if (!exams.length) return '目前還沒有考試成績紀錄。新增科目後，可以在「成績紀錄」記下考試結果。';
-    return `目前有 ${exams.length} 筆考試紀錄，最近的幾筆是：\n${exams.slice(0, 6).map(item => `・${item.subject}：${item.name} ${item.score}/${item.maxScore}（${item.date}）`).join('\n')}`;
+    return `目前有 ${exams.length} 筆考試紀錄，最近的幾筆是：\n${exams.slice(0, 6).map(item => `・${item.subject}：${item.type?`${item.type==='quiz'?'小考':'大考'} `:''}${item.name} ${item.score}/${item.maxScore}（${item.date}）`).join('\n')}`;
   }
 
   const asksForTasks = hasAny(q, [
