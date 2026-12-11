@@ -1,4 +1,4 @@
-import { firebaseConfigured, getFirebaseClient } from './firebase-client.js';
+import { firebaseConfigured, getFirebaseClient } from './firebase-client.js?v=20261211-firebase-cloud-3';
 
 const toUser = user => user ? {
   uid: user.uid,
