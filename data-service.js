@@ -45,6 +45,7 @@ export function validateBackup(value) {
   if (!value || typeof value !== "object" || value.schemaVersion !== 1) throw new Error("備份版本不相容");
   if (value.timetable === undefined) value.timetable = [];
   if (value.otherTasks === undefined) value.otherTasks = [];
+  for (const subject of value.subjects || []) if (subject && subject.plannedExams === undefined) subject.plannedExams = [];
   if (value.dashboardQuote !== undefined && (typeof value.dashboardQuote !== "string" || value.dashboardQuote.length > 120)) throw new Error("勵志小語格式不正確");
   for (const key of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions", "timetable", "otherTasks"]) {
     if (!Array.isArray(value[key])) throw new Error(`備份資料缺少 ${key}`);
@@ -71,6 +72,11 @@ export function validateBackup(value) {
   for (const subject of value.subjects) {
     if (typeof subject.name !== "string" || subject.name.length > 50 || !Array.isArray(subject.units) || !Array.isArray(subject.exams)) throw new Error("科目資料格式不正確");
     if (subject.examType !== undefined && !["", "quiz", "major"].includes(subject.examType)) throw new Error("主要考試類型不正確");
+    if (!Array.isArray(subject.plannedExams)) throw new Error("考試計畫格式不正確");
+    for (const plan of subject.plannedExams) {
+      if (!plan || typeof plan.id !== "string" || !plan.id || ids.has(plan.id) || typeof plan.name !== "string" || !plan.name.trim() || plan.name.length > 100 || !validDate(plan.date) || !["quiz", "major"].includes(plan.type) || typeof plan.scope !== "string" || !plan.scope.trim() || plan.scope.length > 500) throw new Error("考試計畫資料不正確");
+      ids.add(plan.id);
+    }
     validateUnits(subject.units);
     for (const exam of subject.exams) if (typeof exam.name !== "string" || !validDate(exam.date) || !Number.isFinite(exam.score) || !Number.isFinite(exam.maxScore) || exam.maxScore <= 0 || exam.score < 0 || exam.score > exam.maxScore || (exam.type !== undefined && !["quiz", "major"].includes(exam.type))) throw new Error("考試分數、類型或日期不合法");
   }

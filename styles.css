@@ -267,3 +267,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 :root[data-theme="dark"] .unit-edit-row.nested{border-left-color:#57456b}
 :root[data-theme="dark"] .unit-branch-status{color:#a9abb5}
 @media(max-width:520px){.unit-row{align-items:flex-start}.unit-actions{gap:3px}.unit-actions .text-action{padding:5px 4px;font-size:10px}.unit-children{margin-left:20px;padding-left:10px}}
+
+.exam-plan-list{display:grid;gap:10px}
+.exam-plan-item{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--canvas)}
+.exam-plan-copy{min-width:0}
+.exam-plan-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:13px}
+.exam-plan-type{padding:4px 8px;border-radius:7px;background:var(--purple-soft);color:var(--purple);font-size:10px;font-weight:650}
+.exam-plan-title strong{overflow-wrap:anywhere}
+.exam-plan-meta,.exam-plan-scope{font-size:11px;color:var(--muted);margin:7px 0 0;line-height:1.5}
+.exam-plan-scope{white-space:pre-wrap;overflow-wrap:anywhere}
+.exam-plan-actions{display:flex;gap:7px;flex:none}
+.exams-panel .heading-actions{gap:8px}
+:root[data-theme="dark"] .exam-plan-item{background:#22232a;border-color:#363842}
+@media(max-width:520px){.exam-plan-item{gap:8px;padding:11px}.exam-plan-actions{gap:2px}.exam-plan-actions .text-action{padding:5px;font-size:10px}.exams-panel .heading-actions{gap:4px}}
