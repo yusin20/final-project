@@ -57,8 +57,20 @@ export function validateBackup(value) {
       ids.add(item.id);
     }
   }
+  const unitIds = new Set();
+  const validateUnits = (units, allowBranches = true) => {
+    for (const unit of units) {
+      if (!unit || typeof unit.id !== "string" || !unit.id || unitIds.has(unit.id) || typeof unit.name !== "string" || !unit.name.trim() || unit.name.length > 100 || typeof unit.done !== "boolean") throw new Error("單元資料格式不正確");
+      unitIds.add(unit.id);
+      if (unit.children !== undefined) {
+        if (!allowBranches || !Array.isArray(unit.children)) throw new Error("分支單元格式不正確");
+        validateUnits(unit.children, false);
+      }
+    }
+  };
   for (const subject of value.subjects) {
     if (typeof subject.name !== "string" || subject.name.length > 50 || !Array.isArray(subject.units) || !Array.isArray(subject.exams)) throw new Error("科目資料格式不正確");
+    validateUnits(subject.units);
     for (const exam of subject.exams) if (typeof exam.name !== "string" || !validDate(exam.date) || !Number.isFinite(exam.score) || !Number.isFinite(exam.maxScore) || exam.maxScore <= 0 || exam.score < 0 || exam.score > exam.maxScore) throw new Error("考試分數或日期不合法");
   }
   for (const project of value.projects) if (typeof project.name !== "string" || project.name.length > 60 || !Array.isArray(project.phases) || !Array.isArray(project.results)) throw new Error("工作項目資料格式不正確");

@@ -170,8 +170,9 @@ function answerFor(question, data) {
     if (!subjects.length && !projects.length) return '目前規劃是空白的。新增科目或工作項目後，我就能根據進度幫你整理。';
     const lines = [
       ...subjects.map(item => {
-        const total = item.units?.length || 0;
-        const done = item.units?.filter(unit => unit.done).length || 0;
+        const progressUnits = (item.units || []).flatMap(unit => Array.isArray(unit.children) && unit.children.length ? unit.children : [unit]);
+        const total = progressUnits.length;
+        const done = progressUnits.filter(unit => unit.done).length;
         return `・${item.name}：${total ? `${done}/${total} 單元（${Math.round(done / total * 100)}%）` : '尚未設定單元'}`;
       }),
       ...projects.map(item => {
