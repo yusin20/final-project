@@ -254,6 +254,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .unit-tree>.unit-row{border-bottom:0}
 .unit-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
 .unit-branch-status{font-size:10px;color:var(--muted);white-space:nowrap}
+.unit-schedule-dates{font-size:10px;color:var(--muted);white-space:normal}
 .unit-children{margin:0 0 8px 30px;padding-left:14px;border-left:2px solid var(--purple-soft)}
 .unit-child-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 4px;border-bottom:1px solid #f0f0f0}
 .unit-child-row:last-child{border-bottom:0}
@@ -265,7 +266,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 :root[data-theme="dark"] .unit-child-row{border-color:#363842}
 :root[data-theme="dark"] .unit-children,
 :root[data-theme="dark"] .unit-edit-row.nested{border-left-color:#57456b}
-:root[data-theme="dark"] .unit-branch-status{color:#a9abb5}
+:root[data-theme="dark"] .unit-branch-status,
+:root[data-theme="dark"] .unit-schedule-dates{color:#a9abb5}
 @media(max-width:520px){.unit-row{align-items:flex-start}.unit-actions{gap:3px}.unit-actions .text-action{padding:5px 4px;font-size:10px}.unit-children{margin-left:20px;padding-left:10px}}
 
 .exam-plan-list{display:grid;gap:10px}
