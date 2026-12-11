@@ -293,3 +293,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .day-task{display:flex;flex-direction:column;align-items:flex-start;gap:2px;white-space:normal;overflow-wrap:anywhere}
 .day-task-owner{font-size:9px;font-weight:700;opacity:.78}
 .day-task-title{font-size:10px;line-height:1.4}
+.duration-picker{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.duration-picker select{min-width:66px;padding:9px 8px;border:1px solid var(--line);border-radius:8px;background:var(--canvas);color:var(--ink);font:inherit}
+.duration-picker select[name="durationMinutes"]{min-width:76px}
+.duration-picker span{color:var(--muted);font-size:12px;white-space:nowrap}
+.duration-picker select:disabled{opacity:.6}
+:root[data-theme="dark"] .duration-picker select{background:#17181e;border-color:#454752;color:#e7e8ee;color-scheme:dark}
+@media(max-width:380px){.duration-picker{gap:5px}.duration-picker select{min-width:58px;padding:8px 5px}.duration-picker select[name="durationMinutes"]{min-width:68px}}
