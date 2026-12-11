@@ -280,3 +280,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .exams-panel .heading-actions{gap:8px}
 :root[data-theme="dark"] .exam-plan-item{background:#22232a;border-color:#363842}
 @media(max-width:520px){.exam-plan-item{gap:8px;padding:11px}.exam-plan-actions{gap:2px}.exam-plan-actions .text-action{padding:5px;font-size:10px}.exams-panel .heading-actions{gap:4px}}
+.month-event{display:block;width:100%;border:0;text-align:left;cursor:pointer;font-family:inherit}
+.month-event:hover{filter:brightness(.96)}
+.month-event-exam{background:var(--rose-soft);color:#a82e50}
+.month-event-other{background:var(--orange-soft);color:#9a5e00}
+.month-event-deadline{background:var(--purple-soft);color:#7132b4}
+.month-event-done{opacity:.65;text-decoration:line-through}
+:root[data-theme="dark"] .month-event-exam{background:#432631;color:#ff9eb6}
+:root[data-theme="dark"] .month-event-other{background:#44351f;color:#ffd18a}
+:root[data-theme="dark"] .month-event-deadline{background:#382948;color:#d2adff}
+@media(max-width:700px){.month-cell{overflow:visible}}
