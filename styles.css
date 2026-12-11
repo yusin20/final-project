@@ -290,3 +290,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 :root[data-theme="dark"] .month-event-other{background:#44351f;color:#ffd18a}
 :root[data-theme="dark"] .month-event-deadline{background:#382948;color:#d2adff}
 @media(max-width:700px){.month-cell{overflow:visible}}
+.day-task{display:flex;flex-direction:column;align-items:flex-start;gap:2px;white-space:normal;overflow-wrap:anywhere}
+.day-task-owner{font-size:9px;font-weight:700;opacity:.78}
+.day-task-title{font-size:10px;line-height:1.4}
