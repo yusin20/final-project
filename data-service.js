@@ -73,7 +73,7 @@ export function validateBackup(value) {
   };
   for (const subject of value.subjects) {
     if (typeof subject.name !== "string" || subject.name.length > 50 || !Array.isArray(subject.units) || !Array.isArray(subject.exams)) throw new Error("科目資料格式不正確");
-    if (subject.examType !== undefined && !["", "quiz", "major"].includes(subject.examType)) throw new Error("主要考試類型不正確");
+    if (subject.examType !== undefined && !["", "quiz", "major"].includes(subject.examType)) throw new Error("考試類型不正確");
     if (!Array.isArray(subject.plannedExams)) throw new Error("考試計畫格式不正確");
     for (const plan of subject.plannedExams) {
       if (!plan || typeof plan.id !== "string" || !plan.id || ids.has(plan.id) || typeof plan.name !== "string" || !plan.name.trim() || plan.name.length > 100 || !validDate(plan.date) || !["quiz", "major"].includes(plan.type) || typeof plan.scope !== "string" || !plan.scope.trim() || plan.scope.length > 500) throw new Error("考試計畫資料不正確");
