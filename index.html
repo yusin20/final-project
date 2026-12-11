@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#1d1d1d">
   <meta name="description" content="把年度目標拆成每月進度與每週任務，清楚追蹤學習與工作進度。">
   <title>多維度進度規劃系統</title>
-  <link rel="stylesheet" href="styles.css?v=20261211-other-tasks-1">
-  <script type="module" src="app.js?v=20261211-other-tasks-1"></script>
+  <link rel="stylesheet" href="styles.css?v=20261211-empty-ai-1">
+  <script type="module" src="app.js?v=20261211-empty-ai-1"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -17,6 +17,7 @@
       <div class="topbar-actions">
         <button class="top-action" data-action="toggle-preview">預覽</button>
         <button class="top-action dark" data-action="export">匯出備份 <span class="chevron">⌄</span></button>
+        <button class="top-action ai-top-action" data-view="ai" aria-label="AI 問答">AI 問答</button>
         <button class="google-login-button" data-action="mock-login" aria-label="登入示範帳號"><span class="google-g">D</span><span class="auth-button-label">登入示範帳號</span></button>
       </div>
     </header>
@@ -38,6 +39,7 @@
           <button class="side-link active" data-view="dashboard"><span class="side-symbol purple">▦</span>總覽儀表板</button>
           <button class="side-link" data-view="weekly"><span class="side-symbol green">▤</span>週計劃</button>
           <button class="side-link" data-view="otherTasks"><span class="side-symbol amber">✓</span>其他待辦</button>
+          <button class="side-link" data-view="ai"><span class="side-symbol purple">✦</span>AI 問答</button>
           <button class="side-link" data-view="timetable" data-study-only><span class="side-symbol blue">▦</span>課表</button>
           <button class="side-link" data-view="monthly"><span class="side-symbol blue">▣</span>月計劃</button>
           <button class="side-link" data-view="annual"><span class="side-symbol amber">⚑</span>年度目標</button>
