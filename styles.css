@@ -306,3 +306,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .day-task{background:var(--day-task-soft,var(--purple-soft));color:var(--day-task-color,#6d32a7)}
 .month-event-task{background:var(--day-task-soft,var(--blue-soft));color:var(--day-task-color,#285cb7)}
 .field input[type="color"]{height:42px;padding:4px;cursor:pointer}
+.scheduled-date-list{display:grid;gap:8px;margin-bottom:8px}
+.scheduled-date-row{display:flex;align-items:center;gap:8px}
+.scheduled-date-row input{flex:1;min-width:0}
+.scheduled-date-row button{flex:none}
+.other-todo-actions{flex-wrap:wrap;align-items:center}
+.scheduled-badge{display:inline-flex;align-items:center;padding:4px 7px;border-radius:999px;background:var(--green-soft);color:#137650;font-size:10px;font-weight:650}
+:root[data-theme="dark"] .scheduled-badge{background:#1e3b32;color:#82d9b2}
+@media(max-width:767px){.other-todo-actions{white-space:normal}}
