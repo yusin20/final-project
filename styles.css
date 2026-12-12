@@ -303,3 +303,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .subject-exam-actions{display:flex;align-items:center;gap:8px;white-space:nowrap}
 @media(max-width:767px){.subject-exam-actions{grid-column:2;justify-self:start}}
 .exam-date small{display:block;font-size:8px;line-height:1.1;font-weight:650;letter-spacing:.2px}
+.month-event{display:grid;gap:2px;white-space:normal;overflow-wrap:anywhere;line-height:1.35;height:auto}
+.month-event strong{font-weight:700}
+.month-event-title{font-weight:600}
