@@ -80,8 +80,9 @@ if(!data.suggestions.length&&data.tasks.some(t=>t.suggested)){data.suggestions=d
 data.suggestions=data.suggestions.map(s=>({...s,mode:s.mode||(s.projectId?'work':'study')}));
 const migratedSubjectColors=ensureUniqueSubjectColors();
 const migratedTimetableColors=ensureTimetableColors();
+const restoredLocalLegacyExams=restoreLegacyExamDates(data.subjects);
 dataService.initialize(data);
-if(migratedSubjectColors||migratedTimetableColors){try{dataService.save(data,{ownerUid:localStorage.getItem(CLOUD_OWNER_KEY)||null})}catch{}}
+if(migratedSubjectColors||migratedTimetableColors||restoredLocalLegacyExams){try{dataService.save(data,{ownerUid:localStorage.getItem(CLOUD_OWNER_KEY)||null})}catch{}}
 let activeView='dashboard', mode=localStorage.getItem('planner_mode')||'', modalKind=null, toastTimer, signedInUser=firebaseAuth.isConfigured?null:mockAuth.currentUser(), selectedOwnerId=null, pendingImport=null, viewMonth=isoToday.slice(0,7), weekOffset=0;
 let aiMessages=[{role:'assistant',content:'你好！可問待辦、課表、成績、進度，也可詢問任何頁面的功能與操作；目前未提供的功能會直接告訴你。也能點下方常用問題。'}],aiWaiting=false;
 let activeCloudUid=null, cloudSaveTimer=null, cloudSyncFailed=false, cloudEmptyOverwriteAuthorized=false, authStateVersion=0;
@@ -200,6 +201,9 @@ function currentWeek(offset=0){const start=new Date(today);start.setDate(today.g
 function examType(exam){return exam?.type||(/大考|段考|期中|期末/.test(exam?.name||'')?'大考':'小考')}
 function examCountdownLabel(days){return `倒數 ${Math.max(0,days)} 天`}
 function examHasScore(exam){return exam?.score!==null&&exam?.score!==undefined&&exam?.score!==''&&Number.isFinite(Number(exam.score))&&Number.isFinite(Number(exam.maxScore))&&Number(exam.maxScore)>0}
+function validExamDate(date){if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;const parsed=new Date(`${date}T00:00:00`);return !Number.isNaN(parsed.getTime())&&localISO(parsed)===date}
+function restoreLegacyExamDates(subjects=[]){let restored=0;for(const subject of subjects){if(!validExamDate(subject.examDate)||subject.legacyExamDateMigrated===subject.examDate)continue;subject.exams=Array.isArray(subject.exams)?subject.exams:[];if(!subject.exams.some(exam=>exam.date===subject.examDate)){subject.exams.push({id:uid(),name:`${subject.name}考試`,type:'大考',date:subject.examDate,range:'',score:null,maxScore:100}) ;restored++}subject.legacyExamDateMigrated=subject.examDate}return restored}
+function restoreMissingExamHistory(plannerData,snapshots=[]){if((plannerData.subjects||[]).some(subject=>(subject.exams||[]).length))return 0;const subjects=new Map((plannerData.subjects||[]).map(subject=>[subject.id,subject]));let restored=0;for(const snapshot of [...snapshots].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))){const previous=snapshot?.plannerData||snapshot?.data;if(!previous||!Array.isArray(previous.subjects))continue;for(const oldSubject of previous.subjects){const current=subjects.get(oldSubject.id);if(!current||!Array.isArray(oldSubject.exams))continue;current.exams=Array.isArray(current.exams)?current.exams:[];for(const exam of oldSubject.exams){if(!exam||!validExamDate(exam.date)||typeof exam.name!=='string'||!exam.name.trim())continue;const scoreMissing=exam.score===undefined||exam.score===null||exam.score==='',maxScore=Number(exam.maxScore)>0?Number(exam.maxScore):100;if(!scoreMissing&&(!Number.isFinite(Number(exam.score))||Number(exam.score)<0||Number(exam.score)>maxScore))continue;if(current.exams.some(item=>item.id===exam.id||item.restoredFromHistoryId===exam.id||(item.date===exam.date&&item.name===exam.name)))continue;current.exams.push({...exam,id:uid(),maxScore,score:scoreMissing?null:Number(exam.score),restoredFromHistoryId:exam.id});restored++}}}return restored}
 function subjectUpcomingExams(subjects=data.subjects){return subjects.filter(subject=>!subject.archived).flatMap(subject=>(subject.exams||[]).filter(exam=>exam.date>=localISO(new Date())).map(exam=>({s:subject,exam,days:daysUntil(exam.date)}))).sort((a,b)=>a.exam.date.localeCompare(b.exam.date)||a.s.name.localeCompare(b.s.name))}
 function nextSubjectExam(subject){return (subject.exams||[]).filter(exam=>exam.date>=localISO(new Date())).sort((a,b)=>a.date.localeCompare(b.date))[0]||null}
 function subjectStatus(s){const exam=nextSubjectExam(s),deadline=exam?.date;if(!deadline)return {label:'未設定考試',color:'#777',soft:'#f2f2f2'};const days=daysUntil(deadline);if(days<=7)return {label:'即將考試',color:'#a56f39',soft:'#fff4e9'};const span=Math.max(1,Math.ceil((new Date(`${deadline}T00:00:00`)-new Date(s.createdAt||isoToday+'T00:00:00'))/86400000));const elapsed=Math.max(0,Math.min(span,Math.ceil((today-new Date(`${s.createdAt||isoToday}T00:00:00`))/86400000)));const expected=elapsed/span*100;if(pct(s)!==null&&expected-pct(s)>10)return {label:'進度落後',color:'#b34f56',soft:'#fff0f3'};return {label:'進度正常',color:'#47715d',soft:'#edf5f0'};}
@@ -407,15 +411,18 @@ async function applyFirebaseUser(user){
     if(version!==authStateVersion)return;
     const localHadData=plannerHasContent(fallback),remoteHadData=plannerHasContent(remote);
     data=remote?validateBackup(remote,{expectedUid:user.uid}):fallback;
+    let restoredHistoricalExams=0,historyRecoveryChecked=false;
+    if(!data.examHistoryRecoveryChecked){try{const history=await firebaseCloudData.backups(user.uid);historyRecoveryChecked=true;restoredHistoricalExams=restoreMissingExamHistory(data,history);data.examHistoryRecoveryChecked=true}catch{}}
+    const restoredLegacyExams=restoreLegacyExamDates(data.subjects);
     const colorsRepaired=ensureUniqueSubjectColors();
     const timetableColorsRepaired=ensureTimetableColors();
     const rolledOver=rolloverIncompleteItems();
     dataService.save(data,{ownerUid:user.uid});
-    if((!remote&&!localRecoveryAvailable)||rolledOver||colorsRepaired||timetableColorsRepaired)await firebaseCloudData.save(user.uid,data);
+    if((!remote&&!localRecoveryAvailable)||rolledOver||colorsRepaired||timetableColorsRepaired||restoredHistoricalExams||restoredLegacyExams||historyRecoveryChecked)await firebaseCloudData.save(user.uid,data);
     if(version!==authStateVersion)return;
     localStorage.setItem(CLOUD_OWNER_KEY,user.uid);activeCloudUid=user.uid;signedInUser=user;
     aiMessages=[{role:'assistant',content:'你好！可問待辦、課表、成績、進度，也可詢問任何頁面的功能與操作；目前未提供的功能會直接告訴你。也能點下方常用問題。'}];
-    activeView='dashboard';render();refreshCloudBackups(user.uid);toast(localRecoveryAvailable?'雲端紀錄不存在；已找到本機還原點，請到設定還原':!remote?'已建立 Firestore 雲端資料':!remoteHadData&&localHadData?'雲端資料空白；本機舊資料已保存在每日還原點':'已載入你的 Firestore 雲端資料');
+    activeView='dashboard';render();refreshCloudBackups(user.uid);const recoveredExamCount=restoredHistoricalExams+restoredLegacyExams;toast(recoveredExamCount?`已找回 ${recoveredExamCount} 場原有考試，其他資料已保留`:localRecoveryAvailable?'雲端紀錄不存在；已找到本機還原點，請到設定還原':!remote?'已建立 Firestore 雲端資料':!remoteHadData&&localHadData?'雲端資料空白；本機舊資料已保存在每日還原點':'已載入你的 Firestore 雲端資料');
   }catch(error){
     if(version!==authStateVersion)return;
     signedInUser=user;activeCloudUid=null;render();toast(firebaseErrorMessage(error));
