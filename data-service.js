@@ -93,7 +93,7 @@ export function validateBackup(value, {expectedUid} = {}) {
     if (typeof subject.name !== "string" || !subject.name.trim() || subject.name.length > 50 || !Array.isArray(subject.units) || !Array.isArray(subject.exams) || (subject.examDate&&!validDate(subject.examDate))) throw new Error("科目資料格式不正確");
     const validateUnits=units=>{for(const unit of units){claimId(unit,"單元");if(typeof unit.name!=="string"||!unit.name.trim()||unit.name.length>100||typeof unit.done!=="boolean"||(unit.children!==undefined&&!Array.isArray(unit.children)))throw new Error("單元資料格式不正確");if(unit.children)validateUnits(unit.children)}};
     validateUnits(subject.units);
-    for (const exam of subject.exams){claimId(exam,"考試");if (typeof exam.name !== "string" || !exam.name.trim() || !validDate(exam.date) || !Number.isFinite(exam.score) || !Number.isFinite(exam.maxScore) || exam.maxScore <= 0 || exam.score < 0 || exam.score > exam.maxScore) throw new Error("考試分數或日期不合法")}
+    for (const exam of subject.exams){claimId(exam,"考試");const hasScore=exam.score!==undefined&&exam.score!==null&&exam.score!=='';if(typeof exam.name!=="string"||!exam.name.trim()||!validDate(exam.date)||!Number.isFinite(exam.maxScore)||exam.maxScore<=0||(hasScore&&(!Number.isFinite(exam.score)||exam.score<0||exam.score>exam.maxScore))||(exam.type!==undefined&&!['小考','大考'].includes(exam.type))||(exam.range!==undefined&&(typeof exam.range!=="string"||exam.range.length>200)))throw new Error("考試資料、分數或日期不合法")}
   }
   for (const project of backup.projects){
     if (typeof project.name !== "string" || !project.name.trim() || project.name.length > 60 || !Array.isArray(project.phases) || !Array.isArray(project.results) || (project.dueDate&&!validDate(project.dueDate))) throw new Error("工作項目資料格式不正確");
