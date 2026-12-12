@@ -45,20 +45,24 @@ export function validateBackup(value) {
   if (!value || typeof value !== "object" || value.schemaVersion !== 1) throw new Error("備份版本不相容");
   if (value.timetable === undefined) value.timetable = [];
   if (value.otherTasks === undefined) value.otherTasks = [];
+  if (value.annualPlans === undefined) value.annualPlans = [];
   if (value.taskOrderByDate === undefined) value.taskOrderByDate = {};
   if (!value.taskOrderByDate || typeof value.taskOrderByDate !== "object" || Array.isArray(value.taskOrderByDate)) throw new Error("每日任務順序格式不正確");
   for (const subject of value.subjects || []) if (subject && subject.plannedExams === undefined) subject.plannedExams = [];
   if (value.dashboardQuote !== undefined && (typeof value.dashboardQuote !== "string" || value.dashboardQuote.length > 120)) throw new Error("勵志小語格式不正確");
-  for (const key of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions", "timetable", "otherTasks"]) {
+  for (const key of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "annualPlans", "suggestions", "timetable", "otherTasks"]) {
     if (!Array.isArray(value[key])) throw new Error(`備份資料缺少 ${key}`);
   }
   const ids = new Set();
   const validDate = date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00`));
-  for (const collection of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions", "timetable"]) {
+  for (const collection of ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "annualPlans", "suggestions", "timetable"]) {
     for (const item of value[collection]) {
       if (!item || typeof item !== "object" || typeof item.id !== "string" || ids.has(item.id)) throw new Error("備份內容格式不正確");
       ids.add(item.id);
     }
+  }
+  for (const plan of value.annualPlans) {
+    if (!plan || !["study", "work"].includes(plan.mode) || !Number.isInteger(plan.year) || plan.year < 2000 || plan.year > 2100 || !Number.isInteger(plan.month) || plan.month < 1 || plan.month > 12 || typeof plan.title !== "string" || !plan.title.trim() || plan.title.length > 120 || typeof plan.done !== "boolean" || (plan.completedAt !== undefined && !validDate(plan.completedAt))) throw new Error("年度月份計畫格式不正確");
   }
   const unitIds = new Set();
   const unitOwners = new Map();
