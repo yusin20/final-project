@@ -67,6 +67,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:767px){.timetable-summary{flex-wrap:wrap}.timetable-summary-note{width:100%;margin-left:40px}.timetable-viewport{max-height:calc(72vh - 12px);border-radius:11px}.timetable-board{min-width:850px}.timetable-week-head,.timetable-board-grid{grid-template-columns:58px repeat(7,minmax(110px,1fr))}.timetable-day-heading{font-size:11px}}
 
 .subject-color-field{align-content:start}.subject-color-input{width:78px!important;height:42px;padding:4px!important;cursor:pointer}.subject-color-field small{color:var(--muted);font-size:10px}
+.task-draggable.drop-before{box-shadow:inset 0 2px 0 var(--purple)}.task-draggable.drop-after{box-shadow:inset 0 -2px 0 var(--purple)}
 
 
 .other-todo-count{font-size:12px;color:#777;white-space:nowrap}.other-todo-list{display:grid}.other-todo-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:15px 2px;border-bottom:1px solid #eee}.other-todo-row:last-child{border-bottom:0}.other-todo-copy{min-width:0}.other-todo-row.done .task-title{text-decoration:line-through;color:#999}.other-todo-actions{display:flex;gap:6px;white-space:nowrap}@media(max-width:767px){.other-todo-row{grid-template-columns:20px minmax(0,1fr);gap:9px;padding:13px 1px}.other-todo-actions{grid-column:2;margin-top:-4px}}
