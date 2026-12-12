@@ -78,6 +78,9 @@ export function validateBackup(value, {expectedUid} = {}) {
   }
   for (const task of [...backup.tasks, ...backup.workTasks]) {
     if (typeof task.title !== "string" || !task.title.trim() || task.title.length > 120 || !validDate(task.date) || typeof task.done!=="boolean") throw new Error("任務名稱、狀態或日期不合法");
+    if (task.taskGroupId!==undefined&&(typeof task.taskGroupId!=="string"||!task.taskGroupId.trim()||task.taskGroupId.length>160)) throw new Error("任務分組資料格式不正確");
+    if (task.daypart!==undefined&&!['unscheduled','morning','midday','evening'].includes(task.daypart)) throw new Error("任務時段資料不正確");
+    if (task.daypartOrder!==undefined&&(!Number.isInteger(task.daypartOrder)||task.daypartOrder<0||task.daypartOrder>10000)) throw new Error("任務順序資料不正確");
     if (task.completedAt!==undefined&&!validDate(task.completedAt)) throw new Error("任務完成日期不合法");
     if (task.carriedOverFrom!==undefined&&!validDate(task.carriedOverFrom)) throw new Error("任務順延日期不合法");
   }
@@ -87,6 +90,8 @@ export function validateBackup(value, {expectedUid} = {}) {
   for (const item of backup.timetable) if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 80 || !Number.isInteger(item.dayOfWeek) || item.dayOfWeek < 1 || item.dayOfWeek > 7 || !validTime(item.startTime) || !validTime(item.endTime) || item.startTime >= item.endTime || (item.location && item.location.length > 80) || (item.teacher && item.teacher.length > 60) || (item.note && item.note.length > 120)) throw new Error("課表課程資料不合法");
   for (const task of backup.otherTasks) {
     if (typeof task.title !== "string" || !task.title.trim() || task.title.length > 120 || typeof task.done !== "boolean" || (task.dueDate && !validDate(task.dueDate))) throw new Error("其他待辦資料格式不正確");
+    if (task.daypart!==undefined&&!['unscheduled','morning','midday','evening'].includes(task.daypart)) throw new Error("其他待辦時段資料不正確");
+    if (task.daypartOrder!==undefined&&(!Number.isInteger(task.daypartOrder)||task.daypartOrder<0||task.daypartOrder>10000)) throw new Error("其他待辦順序資料不正確");
     if (task.completedAt!==undefined&&!validDate(task.completedAt)) throw new Error("其他待辦完成日期不合法");
     if (task.carriedOverFrom!==undefined&&!validDate(task.carriedOverFrom)) throw new Error("其他待辦順延日期不合法");
   }
