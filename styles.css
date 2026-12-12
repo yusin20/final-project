@@ -262,13 +262,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 .daypart-grid{grid-template-columns:minmax(0,1fr);gap:0}.daypart-zone{display:grid;grid-template-columns:minmax(72px,.24fr) minmax(0,1fr);align-items:start;gap:12px;padding:9px 8px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}.daypart-zone:last-child{border-bottom:0}.daypart-zone.drag-over{border-color:transparent;border-radius:9px;background:var(--purple-soft);outline:1px solid var(--purple);outline-offset:-1px}.daypart-heading{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;margin:0;padding:4px 0}.daypart-heading strong{font-size:13px}.daypart-heading span{font-size:10px}.daypart-task-list{min-height:42px}.daypart-empty{min-height:36px;display:flex;align-items:center;justify-content:flex-start;padding:0 10px;border-radius:8px;font-size:10px}.daypart-zone .task-row{padding:6px 0}
 
-/* Keep daily time blocks in one left-to-right row. */
+/* One continuous, left-to-right planner: unscheduled, morning, afternoon, evening. */
 .daily-planner-dashboard{grid-template-columns:minmax(0,1fr)}
-.daypart-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.daypart-zone{display:flex;min-width:0;flex-direction:column;align-items:stretch;gap:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--canvas)}
+.daypart-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid var(--line);border-radius:12px;background:var(--canvas)}
+.daypart-zone{display:flex;min-width:0;flex-direction:column;align-items:stretch;gap:0;padding:12px;border:0;border-right:1px solid var(--line);border-radius:0;background:transparent}
+.daypart-zone:last-child{border-right:0}
+.daypart-zone.drag-over{border-color:transparent;border-radius:0;background:var(--purple-soft);outline:2px solid var(--purple);outline-offset:-2px}
 .daypart-heading{flex-direction:row;align-items:center;justify-content:space-between;margin:0 0 9px;padding:0}
 .daypart-empty{justify-content:center}
-@media(max-width:767px){.daypart-grid{grid-template-columns:repeat(4,minmax(220px,1fr));overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:8px}}
+@media(max-width:767px){.daypart-grid{grid-template-columns:repeat(4,minmax(130px,1fr));padding-bottom:0}.daypart-zone{min-width:130px;padding:10px}}
+@media(max-width:520px){.daypart-grid{grid-template-columns:repeat(4,minmax(110px,1fr))}.daypart-zone{min-width:110px}}
 
 
 .unit-tree{border-bottom:1px solid var(--line)}
