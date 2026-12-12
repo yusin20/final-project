@@ -269,3 +269,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .daypart-heading{flex-direction:row;align-items:center;justify-content:space-between;margin:0 0 9px;padding:0}
 .daypart-empty{justify-content:center}
 @media(max-width:767px){.daypart-grid{grid-template-columns:repeat(4,minmax(220px,1fr));overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:8px}}
+
+.unit-detail-group{padding:0 4px;border-bottom:1px solid var(--line)}
+.unit-detail-group:last-child{border-bottom:0}
+.unit-detail-tasks{padding:0 0 10px 27px}
+.unit-detail-tasks .task-row{grid-template-columns:20px minmax(0,1fr) auto;gap:8px;padding:8px 0}
+.unit-detail-tasks .task-row .task-actions{grid-column:auto}
+.unit-detail-tasks .task-row .task-subject{display:none}
+.unit-task-empty{margin:0;padding:7px 0;color:var(--muted);font-size:11px}
+.unit-add-task{padding:5px 0}
+@media(max-width:767px){.unit-detail-tasks{padding-left:18px}.unit-detail-tasks .task-row{grid-template-columns:18px minmax(0,1fr) auto}}
