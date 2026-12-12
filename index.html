@@ -7,8 +7,8 @@
   <meta name="description" content="把年度目標拆成每月進度與每週任務，清楚追蹤學習與工作進度。">
   <title>多維度進度規劃系統</title>
   <script>try{if(localStorage.getItem('multi_progress_planner_theme_v1')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
-  <link rel="stylesheet" href="styles.css?v=20261212-annual-review-1">
-  <script type="module" src="app.js?v=20261212-ai-intent-2"></script>
+  <link rel="stylesheet" href="styles.css?v=20261211-countdown-list-1">
+  <script type="module" src="app.js?v=20261212-ai-faq-3"></script>
   <script>if(location.protocol==='file:')document.documentElement.classList.add('file-protocol-open')</script>
   <style>
     #file-protocol-help{display:none}
@@ -22,7 +22,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>多維度進度規劃</span></div>
-      <div class="topbar-status"><span class="status-dot"></span><span id="save-status">本機自動儲存</span></div>
+      <div class="topbar-status"><span class="status-dot"></span><span id="save-status">本機自動儲存</span><button id="sync-retry" class="sync-retry" data-action="retry-sync" hidden>重試</button></div>
       <div class="topbar-actions">
         <button class="top-action" data-action="toggle-preview">預覽</button>
         <button class="top-action dark" data-action="export">匯出備份 <span class="chevron">⌄</span></button>
