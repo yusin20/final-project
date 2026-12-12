@@ -300,3 +300,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 :root[data-theme="dark"] .unit-branch-status,:root[data-theme="dark"] .unit-schedule-dates{color:#a9abb5}
 :root[data-theme="dark"] .scheduled-badge{background:#1e3b32;color:#82d9b2}
 @media(max-width:520px){.unit-row{align-items:flex-start}.unit-actions{gap:3px}.unit-actions .text-action{padding:5px 4px;font-size:10px}.unit-children{margin-left:20px;padding-left:10px}.unit-child-row{align-items:flex-start;flex-direction:column}.unit-child-row .unit-actions{width:100%;justify-content:flex-start}}
+.subject-exam-actions{display:flex;align-items:center;gap:8px;white-space:nowrap}
+@media(max-width:767px){.subject-exam-actions{grid-column:2;justify-self:start}}
