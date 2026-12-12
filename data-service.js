@@ -1,6 +1,8 @@
 const DATA_KEY = "multi_progress_planner_v1";
 const SNAPSHOT_KEY = "multi_progress_planner_snapshots_v1";
 const todayKey = () => new Date().toLocaleDateString("sv-SE");
+const retentionCutoff = () => new Date(Date.now() - 60 * 86400000).toLocaleDateString("sv-SE");
+const ownerKey = ownerUid => ownerUid || null;
 
 export const dataService = {
   initialize(data) {
@@ -10,35 +12,56 @@ export const dataService = {
     try { return JSON.parse(localStorage.getItem(DATA_KEY) || "null"); }
     catch { return null; }
   },
-  save(data) {
+  save(data, {ownerUid = null, forceSnapshot = false, reason = "before-change"} = {}) {
     const current = this.load();
-    if (current) {
-      const snapshots = this.snapshots();
-      const today = todayKey();
-      if (!snapshots.some(item => item.date === today)) {
-        snapshots.unshift({ id: crypto.randomUUID(), date: today, createdAt: new Date().toISOString(), data: current });
-        localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshots.filter(item => item.date >= new Date(Date.now() - 30 * 86400000).toLocaleDateString("sv-SE"))));
-      }
+    if (current && JSON.stringify(current) !== JSON.stringify(data) && !this.backup(current, {ownerUid, force: forceSnapshot, reason})) {
+      throw new Error("無法建立本機還原點，為保護舊資料已停止覆寫。請先匯出 JSON 或清出瀏覽器儲存空間後重試。");
     }
     localStorage.setItem(DATA_KEY, JSON.stringify(data));
   },
-  snapshots() {
-    try { return JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || "[]"); }
+  backup(data, {ownerUid = null, force = false, reason = "manual-backup"} = {}) {
+    if (!data || typeof data !== "object") return false;
+    const hasContent = ["subjects", "tasks", "projects", "workTasks", "monthlyGoals", "suggestions", "timetable", "otherTasks"].some(key => Array.isArray(data[key]) && data[key].length) || Boolean(data.annualNote || data.dashboardQuote);
+    if (!hasContent) return true;
+    try {
+      const snapshots = this.allSnapshots(), owner = ownerKey(ownerUid), serialized = JSON.stringify(data);
+      const previous = snapshots.find(item => ownerKey(item.ownerUid) === owner && JSON.stringify(item.data) === serialized);
+      if (previous) return true;
+      if (!force && snapshots.some(item => ownerKey(item.ownerUid) === owner && item.date === todayKey())) return true;
+      snapshots.unshift({id: crypto.randomUUID(), ownerUid: owner, date: todayKey(), createdAt: new Date().toISOString(), reason, data: JSON.parse(serialized)});
+      const retained = snapshots.filter(item => item.date >= retentionCutoff()).slice(0, 120);
+      for (let size = retained.length; size >= 1; size = Math.floor(size / 2)) {
+        try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(retained.slice(0, size))); return true; }
+        catch { if (size === 1) return false; }
+      }
+    } catch {}
+    return false;
+  },
+  allSnapshots() {
+    try { const value = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || "[]"); return Array.isArray(value) ? value : []; }
     catch { return []; }
   },
-  restore(id) {
-    const snapshot = this.snapshots().find(item => item.id === id);
+  snapshots(ownerUid = null) {
+    const owner = ownerKey(ownerUid);
+    return this.allSnapshots().filter(item => ownerKey(item.ownerUid) === owner && item.date >= retentionCutoff());
+  },
+  adoptLegacySnapshots(ownerUid) {
+    const snapshots = this.allSnapshots();
+    let changed = false;
+    for (const item of snapshots) if (item.ownerUid === undefined || item.ownerUid === null) { item.ownerUid = ownerUid; changed = true; }
+    if (changed) { try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshots)); } catch {} }
+  },
+  restore(id, ownerUid = null) {
+    const snapshot = this.snapshots(ownerUid).find(item => item.id === id);
     if (!snapshot) throw new Error("找不到還原點");
     const current = this.load();
-    const snapshots = this.snapshots();
-    if (current && !snapshots.some(item => item.date === todayKey())) {
-      snapshots.unshift({ id: crypto.randomUUID(), date: todayKey(), createdAt: new Date().toISOString(), data: current });
-      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshots.filter(item => item.date >= new Date(Date.now() - 30 * 86400000).toLocaleDateString("sv-SE"))));
+    if (current && !this.backup(current, {ownerUid, force: true, reason: "before-restore"})) {
+      throw new Error("無法保存目前資料，為保護資料已取消還原。請先匯出 JSON 或清出瀏覽器儲存空間後重試。");
     }
     localStorage.setItem(DATA_KEY, JSON.stringify(snapshot.data));
     return snapshot.data;
   },
-  clear() { localStorage.removeItem(DATA_KEY); localStorage.removeItem(SNAPSHOT_KEY); }
+  clear({clearSnapshots = false} = {}) { localStorage.removeItem(DATA_KEY); if (clearSnapshots) localStorage.removeItem(SNAPSHOT_KEY); }
 };
 
 export function validateBackup(value, {expectedUid} = {}) {

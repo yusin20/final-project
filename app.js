@@ -1,7 +1,7 @@
-import { dataService, validateBackup } from './data-service.js?v=20261213-unit-tree-1';
+import { dataService, validateBackup } from './data-service.js?v=20261213-data-protection-1';
 import { mockAuth } from './mock-auth.js';
 import { firebaseAuth } from './firebase-auth.js?v=20261211-account-picker-1';
-import { firebaseCloudData } from './firebase-cloud.js?v=20261211-firebase-cloud-3';
+import { firebaseCloudData } from './firebase-cloud.js?v=20261213-data-protection-1';
 import { aiService } from './ai-service.js?v=20261213-daypart-rows-2';
 const palette = [
   { color: '#8b35e8', soft: '#f5edff' }, { color: '#3478f6', soft: '#ecf3ff' },
@@ -66,8 +66,9 @@ const CLOUD_OWNER_KEY='multi_progress_planner_cloud_uid',EMPTY_START_KEY='multi_
 try{
   const saved=dataService.load(),knownCloudOwner=localStorage.getItem(CLOUD_OWNER_KEY);
   if(!knownCloudOwner&&!localStorage.getItem(EMPTY_START_KEY)){
-    if(saved)dataService.clear();
-    data=emptyData();
+    const preserved=saved?dataService.backup(saved,{ownerUid:null,force:true,reason:'before-first-run-reset'}):true;
+    if(saved&&preserved)dataService.clear();
+    data=saved&&!preserved?saved:emptyData();
     localStorage.setItem(EMPTY_START_KEY,'1');
   }else data=saved?{...emptyData(),...saved}:emptyData();
   if(!data.monthlyGoals)data.monthlyGoals=[];if(!Array.isArray(data.timetable))data.timetable=[];if(!data.suggestions)data.suggestions=[];if(!data.archived)data.archived=[];data.schemaVersion=1;
@@ -80,10 +81,13 @@ data.suggestions=data.suggestions.map(s=>({...s,mode:s.mode||(s.projectId?'work'
 const migratedSubjectColors=ensureUniqueSubjectColors();
 const migratedTimetableColors=ensureTimetableColors();
 dataService.initialize(data);
-if(migratedSubjectColors||migratedTimetableColors)dataService.save(data);
+if(migratedSubjectColors||migratedTimetableColors){try{dataService.save(data,{ownerUid:localStorage.getItem(CLOUD_OWNER_KEY)||null})}catch{}}
 let activeView='dashboard', mode=localStorage.getItem('planner_mode')||'', modalKind=null, toastTimer, signedInUser=firebaseAuth.isConfigured?null:mockAuth.currentUser(), selectedOwnerId=null, pendingImport=null, viewMonth=isoToday.slice(0,7), weekOffset=0;
 let aiMessages=[{role:'assistant',content:'你好！可問待辦、課表、成績、進度，也可詢問任何頁面的功能與操作；目前未提供的功能會直接告訴你。也能點下方常用問題。'}],aiWaiting=false;
-let activeCloudUid=null, cloudSaveTimer=null, cloudSyncFailed=false, authStateVersion=0;
+let activeCloudUid=null, cloudSaveTimer=null, cloudSyncFailed=false, cloudEmptyOverwriteAuthorized=false, authStateVersion=0;
+let cloudBackups=[], cloudBackupsUid=null, cloudBackupsError=false;
+let browserStoragePersistence='正在檢查';
+try{if(navigator.storage?.persist)navigator.storage.persist().then(granted=>{browserStoragePersistence=granted?'已啟用保留':'瀏覽器未提供保留';if(activeView==='settings')render()}).catch(()=>{browserStoragePersistence='瀏覽器未提供保留'});else browserStoragePersistence='瀏覽器未提供保留'}catch{browserStoragePersistence='瀏覽器未提供保留'}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 function applyTheme(theme, persist=true){
   const dark=theme==='dark';
@@ -123,26 +127,31 @@ const daysUntil=iso=>Math.ceil((new Date(`${iso}T00:00:00`)-today)/86400000);
 const subjectById=id=>data.subjects.find(s=>s.id===id);
 const projectById=id=>data.projects.find(p=>p.id===id);
 function setCloudRetryVisible(visible){const button=$('#sync-retry');if(button)button.hidden=!visible}
-function save(){
-  try{
-    dataService.save(data);
-    if(activeCloudUid){
-      clearTimeout(cloudSaveTimer);
-      const uid=activeCloudUid,payload=structuredClone(data);
-      $('#save-status').textContent='正在同步至雲端…';
-      cloudSaveTimer=setTimeout(()=>firebaseCloudData.save(uid,payload).then(()=>{
-        if(activeCloudUid===uid){cloudSyncFailed=false;$('#save-status').textContent='已同步至雲端';setCloudRetryVisible(false)}
-      }).catch(error=>{
-        if(activeCloudUid!==uid)return;
-        $('#save-status').textContent='雲端同步失敗';
-        cloudSyncFailed=true;setCloudRetryVisible(true);
-        toast(firebaseErrorMessage(error));
-      }),500);
-    }else{
-      $('#save-status').textContent=firebaseAuth.isConfigured?'已儲存在此裝置':'本機自動儲存';
-      setTimeout(()=>{const el=$('#save-status');if(el&&!activeCloudUid)el.textContent=firebaseAuth.isConfigured?'已儲存在此裝置':'本機自動儲存'},1500);
-    }
-  }catch{toast('瀏覽器目前無法儲存資料，請先匯出備份。')}
+function plannerHasContent(value){return Boolean(value&&(['subjects','tasks','projects','workTasks','monthlyGoals','suggestions','timetable','otherTasks'].some(key=>Array.isArray(value[key])&&value[key].length)||value.annualNote||value.dashboardQuote))}
+function refreshCloudBackups(uid=activeCloudUid){if(!uid){cloudBackups=[];cloudBackupsUid=null;cloudBackupsError=false;return}cloudBackupsUid=null;cloudBackupsError=false;firebaseCloudData.backups(uid).then(backups=>{if(activeCloudUid!==uid)return;cloudBackups=backups;cloudBackupsUid=uid;if(activeView==='settings')render()}).catch(()=>{if(activeCloudUid!==uid)return;cloudBackups=[];cloudBackupsUid=uid;cloudBackupsError=true;if(activeView==='settings')render()})}
+function cloudBackupRows(){if(!activeCloudUid)return '<div class="empty-state compact">登入 Google 後會建立帳號專屬雲端還原點。</div>';if(cloudBackupsUid!==activeCloudUid)return '<div class="empty-state compact">正在讀取雲端還原點…</div>';if(cloudBackupsError)return '<div class="empty-state compact">目前無法讀取；還原點未刪除。<button class="text-action" data-action="refresh-cloud-backups">重新讀取</button></div>';return cloudBackups.length?cloudBackups.slice(0,5).map(snapshot=>`<div class="snapshot-row"><span>${fmtDate(snapshot.createdAt?.slice(0,10),{year:'numeric',month:'2-digit',day:'2-digit'})} · 更新前資料</span><button class="text-action" data-action="restore-cloud-backup" data-id="${esc(snapshot.id)}">還原</button></div>`).join(''):'<div class="empty-state compact">目前尚無雲端歷史版本；之後每次同步都會保留前一版。</div>'}
+function save({allowEmptyCloudOverwrite=false}={}){
+  let localSaved=true;
+  try{dataService.save(data,{ownerUid:signedInUser?.uid||null})}catch{localSaved=false;toast('本機空間無法儲存；仍會嘗試同步雲端，請儘快匯出備份。')}
+  if(activeCloudUid){
+    if(allowEmptyCloudOverwrite)cloudEmptyOverwriteAuthorized=true;
+    clearTimeout(cloudSaveTimer);
+    const uid=activeCloudUid,payload=structuredClone(data);
+    $('#save-status').textContent='正在同步至雲端…';
+    cloudSaveTimer=setTimeout(()=>firebaseCloudData.save(uid,payload,{allowEmptyOverwrite:cloudEmptyOverwriteAuthorized}).then(()=>{
+      if(activeCloudUid===uid){cloudSyncFailed=false;cloudEmptyOverwriteAuthorized=false;$('#save-status').textContent=localSaved?'已同步至雲端':'已同步至雲端；本機儲存空間不足';setCloudRetryVisible(false);if(activeView==='settings')refreshCloudBackups(uid)}
+    }).catch(error=>{
+      if(activeCloudUid!==uid)return;
+      if(error?.code==='cloud/empty-overwrite-blocked'){cloudSyncFailed=false;$('#save-status').textContent='已保護雲端資料';setCloudRetryVisible(false);toast('目前資料是空白，已阻止覆蓋雲端紀錄。重新整理頁面可重新載入雲端資料。');return}
+      $('#save-status').textContent='雲端同步失敗';
+      cloudSyncFailed=true;setCloudRetryVisible(true);
+      toast(firebaseErrorMessage(error));
+    }),500);
+  }else{
+    cloudEmptyOverwriteAuthorized=false;
+    $('#save-status').textContent=localSaved?(firebaseAuth.isConfigured?'已儲存在此裝置':'本機自動儲存'):'本機儲存失敗';
+    setTimeout(()=>{const el=$('#save-status');if(el&&!activeCloudUid&&localSaved)el.textContent=firebaseAuth.isConfigured?'已儲存在此裝置':'本機自動儲存'},1500);
+  }
 }
 async function retryCloudSync(){
   if(!activeCloudUid)return false;
@@ -151,11 +160,12 @@ async function retryCloudSync(){
   $('#save-status').textContent='正在重試雲端同步…';
   const button=$('#sync-retry');if(button)button.disabled=true;
   try{
-    await firebaseCloudData.save(uid,structuredClone(data));
+    await firebaseCloudData.save(uid,structuredClone(data),{allowEmptyOverwrite:cloudEmptyOverwriteAuthorized});
     if(activeCloudUid!==uid)return false;
-    cloudSyncFailed=false;$('#save-status').textContent='已同步至雲端';setCloudRetryVisible(false);return true;
+    cloudSyncFailed=false;cloudEmptyOverwriteAuthorized=false;$('#save-status').textContent='已同步至雲端';setCloudRetryVisible(false);return true;
   }catch(error){
-    if(activeCloudUid===uid){cloudSyncFailed=true;$('#save-status').textContent='雲端同步失敗';setCloudRetryVisible(true);toast(firebaseErrorMessage(error))}
+    if(activeCloudUid===uid&&error?.code==='cloud/empty-overwrite-blocked'){cloudSyncFailed=false;$('#save-status').textContent='已保護雲端資料';setCloudRetryVisible(false);toast('目前資料是空白，已阻止覆蓋雲端紀錄。重新整理頁面可重新載入雲端資料。')}
+    else if(activeCloudUid===uid){cloudSyncFailed=true;$('#save-status').textContent='雲端同步失敗';setCloudRetryVisible(true);toast(firebaseErrorMessage(error))}
     return false;
   }finally{if(button)button.disabled=false}
 }
@@ -290,7 +300,8 @@ function guideView(){
     ['11','同步與備份',['登入 Google 後自動同步雲端。','匯入 JSON 前先預覽，再選合併或覆寫。']],
     ['12','登出與個人資料',['點頂部帳號按鈕登出。','每個 Google 帳號各自保存規劃資料。']],
     ['13','預排明日待辦',['總覽 → 明日待辦 → 預排明日任務。','儲存後會出現在明日清單與週計劃。']],
-    ['14','每日任務排序與資料復原',['拖曳任務到同時段的另一項目前方或後方，即可調整上下順序。','資料看起來不見時，先不要清除或重設；確認登入原本的 Google 帳號及雲端同步狀態。','設定 → 每日還原點，可還原近 30 天的本機快照；也可匯入先前下載的 JSON 備份。']]
+    ['14','每日任務排序與資料復原',['拖曳任務到同時段的另一項目前方或後方，即可調整上下順序。','資料看起來不見時，先不要清除或重設；確認登入原本的 Google 帳號及雲端同步狀態。','設定 → 每日還原點，可還原近 60 天的本機快照；設定 → 雲端還原點，可還原最近 5 個版本。']],
+    ['15','保護規劃資料',['匯入、清除或還原前，系統會先保存目前版本；若本機還原點存不進去，會停止覆寫。空白內容不會覆蓋已有雲端資料。','設定 → 雲端還原點／每日還原點可還原；也可按「匯出」另存 JSON 備份。']]
   ];
   return `<div class="page-heading"><div><div class="page-kicker">QUICK GUIDE</div><h1 class="page-title">使用教學</h1><p class="page-subtitle">每項功能用短步驟說明，照著點就能完成。</p></div><button class="secondary-button" data-view="dashboard">回到總覽</button></div><section class="guide-grid">${steps.map(([number,title,items])=>`<article class="content-panel guide-card"><span class="guide-step">${number}</span><h2>${title}</h2><ul class="guide-list">${items.map(item=>`<li>${item}</li>`).join('')}</ul></article>`).join('')}</section>`;
 }
@@ -336,7 +347,7 @@ function annualView(){
 function gradesView(){const selected=data.subjects.find(s=>s.id===data.selectedGradeSubject)||data.subjects[0];return `${heading('成績紀錄','檢視單科考試趨勢，管理每筆考試名稱、日期與分數。',`<button class="primary-button" data-action="add-exam">＋ 新增考試成績</button>`)}<section class="content-panel"><h2>單科成績趨勢</h2><p class="panel-description">圖表以得分 ÷ 滿分換算百分比；列表保留原始分數。</p><label class="field grade-picker"><span>選擇科目</span><select data-action="select-grade-subject">${data.subjects.map(s=>`<option value="${s.id}" ${selected?.id===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>${selected?chartSvg([selected]):'<div class="empty-state">先新增科目，再記錄考試成績。</div>'}</section><section class="content-panel"><div class="section-heading"><div><h2>考試歷程</h2><p class="panel-description">得分需介於 0 與滿分之間。</p></div><button class="secondary-button" data-action="add-exam">＋ 新增考試</button></div><div class="table-scroll"><table class="grade-table"><thead><tr><th>科目</th><th>考試名稱</th><th>日期</th><th>原始分數</th><th>百分比</th><th>操作</th></tr></thead><tbody>${data.subjects.flatMap(s=>s.exams.map(e=>({s,e}))).sort((a,b)=>b.e.date.localeCompare(a.e.date)).map(({s,e})=>`<tr><td>${esc(s.name)}</td><td>${esc(e.name)}</td><td>${fmtDate(e.date,{year:'numeric',month:'2-digit',day:'2-digit'})}</td><td class="grade-score">${e.score} / ${e.maxScore}</td><td>${Math.round(e.score/e.maxScore*100)}%</td><td><button class="text-action" data-action="edit-exam" data-subject="${s.id}" data-id="${e.id}">編輯</button><button class="text-action muted" data-action="delete-exam" data-subject="${s.id}" data-id="${e.id}">刪除</button></td></tr>`).join('')||'<tr><td colspan="6">尚未有成績紀錄。</td></tr>'}</tbody></table></div></section>`}
 function notificationsView(){const notes=unreadNotifications();return `${heading('通知中心','查看期限與進度提醒，選取通知可前往相關項目。',`<button class="secondary-button" data-action="mark-read">全部標示為已讀</button>`)}<section class="content-panel"><h2>需要留意</h2><p class="panel-description">系統依照目前規劃即時計算提醒；不會發送 Email 或手機推播。</p>${notes.length?notes.map(n=>{const read=data.notificationsRead.includes(n.id);return `<article class="notification-item ${read?'read':''}"><span class="notification-bullet" style="background:${n.type==='due'?varColor('--orange'):varColor('--rose')}"></span><button class="notification-open" data-action="open-notification" data-id="${n.id}"><h3>${esc(n.title)}${read?'（已讀）':''}</h3><p>${esc(n.body)}</p></button><div><time>${dateLabel(n.date)}</time><div><button class="text-action" data-action="open-notification" data-id="${n.id}">前往</button>${read?'':`<button class="text-action muted" data-action="read-notification" data-id="${n.id}">標示已讀</button>`}</div></div></article>`}).join(''):'<div class="empty-state">目前沒有需要留意的通知。</div>'}</section>`}
 function varColor(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
-function settingsView(){const snapshots=dataService.snapshots(),authAction=firebaseAuth.isConfigured?(signedInUser?'google-sign-out':'google-sign-in'):(signedInUser?'mock-logout':'mock-login'),authLabel=firebaseAuth.isConfigured?(signedInUser?'登出 Google':'使用 Google 登入'):(signedInUser?'登出示範帳號':'登入示範帳號'),accountText=signedInUser?`目前登入：${esc(signedInUser.email)}。${firebaseAuth.isConfigured?'':'目前使用模擬登入。'}`:'尚未登入。',cloudText=activeCloudUid?'已連線 Firestore，資料依 Google 帳號分開保存。':firebaseAuth.isConfigured?(signedInUser?'Google 已登入，資料目前保存在此裝置；請檢查 Firestore 規則與連線。':'登入 Google 後會載入或建立個人雲端資料。'):'Firebase 尚未設定，資料目前保存在此裝置。';return `${heading('設定與資料','管理登入方式、雲端同步、本機還原點與 JSON 備份。',`<button class="secondary-button" data-action="clear-data">清除本人資料</button>`)}<section class="settings-grid"><article class="setting-card"><h3>${firebaseAuth.isConfigured?'Google 帳號':'登入帳號'}</h3><p>${accountText}</p><button class="secondary-button" data-action="${authAction}">${authLabel}</button></article><article class="setting-card"><h3>雲端資料同步</h3><p>${cloudText}</p><div class="switch-row"><span>資料狀態</span><strong style="color:${activeCloudUid?'var(--green)':'var(--muted)'}">${activeCloudUid?'● 已同步至 Firestore':'● 僅儲存在此裝置'}</strong></div></article><article class="setting-card"><h3>JSON 備份</h3><p>匯出檔包含 schemaVersion。匯入前會檢查版本與資料格式，並提供覆寫或合併選擇。</p><div class="toolbar-actions"><button class="secondary-button" data-action="export">↓ 匯出</button><button class="secondary-button" data-action="import">↑ 匯入</button></div></article><article class="setting-card"><h3>每日還原點</h3><p>本機修改前建立快照，保留 30 天。</p>${snapshots.length?snapshots.map(s=>`<div class="snapshot-row"><span>${fmtDate(s.date,{year:'numeric',month:'2-digit',day:'2-digit'})}</span><button class="text-action" data-action="restore-snapshot" data-id="${s.id}">還原</button></div>`).join(''):'<div class="empty-state compact">尚未建立還原點。下一次修改時會保存修改前資料。</div>'}</article><article class="setting-card"><h3>顯示偏好</h3><p>保留目前模式選擇，回訪時繼續使用。</p><div class="toolbar-actions"><button class="secondary-button" data-mode="study">學習規劃</button><button class="secondary-button" data-mode="work">工作規劃</button></div></article><article class="setting-card"><h3>重設示範資料</h3><p>將目前瀏覽器資料替換為初始範例，用於操作展示。</p><button class="secondary-button" data-action="reset-demo">載入初始範例</button></article></section>`}
+function settingsView(){const snapshots=dataService.snapshots(signedInUser?.uid||null),authAction=firebaseAuth.isConfigured?(signedInUser?'google-sign-out':'google-sign-in'):(signedInUser?'mock-logout':'mock-login'),authLabel=firebaseAuth.isConfigured?(signedInUser?'登出 Google':'使用 Google 登入'):(signedInUser?'登出示範帳號':'登入示範帳號'),accountText=signedInUser?`目前登入：${esc(signedInUser.email)}。${firebaseAuth.isConfigured?'':'目前使用模擬登入。'}`:'尚未登入。',cloudText=activeCloudUid?'已連線 Firestore，資料依 Google 帳號分開保存。':firebaseAuth.isConfigured?(signedInUser?'Google 已登入，資料目前保存在此裝置；請檢查 Firestore 規則與連線。':'登入 Google 後會載入或建立個人雲端資料。'):'Firebase 尚未設定，資料目前保存在此裝置。';return `${heading('設定與資料','管理登入方式、雲端同步、本機還原點與 JSON 備份。',`<button class="secondary-button" data-action="clear-data">清除本人資料</button>`)}<section class="settings-grid"><article class="setting-card"><h3>${firebaseAuth.isConfigured?'Google 帳號':'登入帳號'}</h3><p>${accountText}</p><button class="secondary-button" data-action="${authAction}">${authLabel}</button></article><article class="setting-card"><h3>雲端資料同步</h3><p>${cloudText}</p><div class="switch-row"><span>資料狀態</span><strong style="color:${activeCloudUid?'var(--green)':'var(--muted)'}">${activeCloudUid?'● 已同步至 Firestore':'● 僅儲存在此裝置'}</strong></div></article><article class="setting-card"><h3>雲端還原點</h3><p>雲端每次更新前會保留舊版本，最多保留 5 份。發生空白資料時會阻止覆蓋已有雲端紀錄。</p>${cloudBackupRows()}</article><article class="setting-card"><h3>JSON 備份</h3><p>匯出檔可跨裝置保存；匯入前會驗證格式並提供覆寫或合併。</p><div class="toolbar-actions"><button class="secondary-button" data-action="export">↓ 匯出</button><button class="secondary-button" data-action="import">↑ 匯入</button></div></article><article class="setting-card"><h3>每日還原點</h3><p>本機還原點保留 60 天，依 Google 帳號分開保存。瀏覽器儲存保留狀態：${browserStoragePersistence}。</p>${snapshots.length?snapshots.map(s=>`<div class="snapshot-row"><span>${fmtDate(s.date,{year:'numeric',month:'2-digit',day:'2-digit'})}</span><button class="text-action" data-action="restore-snapshot" data-id="${s.id}">還原</button></div>`).join(''):'<div class="empty-state compact">尚無本機還原點；修改資料後會自動建立，重要變更前也會額外保存。</div>'}</article><article class="setting-card"><h3>顯示偏好</h3><p>保留目前模式選擇，回訪時繼續使用。</p><div class="toolbar-actions"><button class="secondary-button" data-mode="study">學習規劃</button><button class="secondary-button" data-mode="work">工作規劃</button></div></article><article class="setting-card"><h3>重設示範資料</h3><p>將目前瀏覽器資料替換為初始範例，用於操作展示。</p><button class="secondary-button" data-action="reset-demo">載入初始範例</button></article></section>`}
 function dashboardInbox(){const notices=unreadNotifications(),suggestions=data.suggestions.filter(s=>s.mode===mode);return `<section class="dashboard-inbox"><section class="content-panel"><div class="section-heading"><div><h2>近期提醒</h2><p>期限在 7 天內、逾期或進度落後</p></div><button class="link-button" data-view="notifications">查看全部 →</button></div>${notices.slice(0,3).map(n=>`<button class="notification-item notification-link-row" data-action="open-notification" data-id="${n.id}"><span class="notification-bullet" style="background:${n.type==='due'?varColor('--orange'):varColor('--rose')}"></span><span><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></span><time>${dateLabel(n.date)}</time></button>`).join('')||'<div class="empty-state compact">目前沒有需要留意的提醒。</div>'}</section><section class="content-panel"><div class="section-heading"><div><h2>本週任務建議</h2><p>先檢視，再選擇接受或略過。</p></div><button class="link-button" data-view="weekly">前往週計劃 →</button></div>${suggestions.slice(0,3).map(s=>{const owner=mode==='study'?subjectById(s.subjectId):projectById(s.projectId);return `<article class="suggestion-preview"><div><strong>${esc(s.title)}</strong><p>${esc(owner?.name||'')}　·　${dateLabel(s.date)}</p></div><button class="text-action" data-action="accept-suggestion" data-id="${s.id}">接受</button><button class="text-action muted" data-action="skip-suggestion" data-id="${s.id}">略過</button></article>`}).join('')||'<div class="empty-state compact">目前沒有待確認建議。到週計劃產生新建議。</div>'}</section></section>`}
 function archivedPanel(){const items=[...data.subjects.filter(x=>x.archived).map(x=>({item:x,kind:'subject'})),...data.projects.filter(x=>x.archived).map(x=>({item:x,kind:'project'}))];return items.length?`<section class="content-panel archived-panel"><h2>已封存項目</h2><p class="panel-description">需要時可取消封存，重新放回主要清單。</p>${items.map(({item,kind})=>`<div class="snapshot-row"><span>${esc(item.name)}</span><button class="text-action" data-action="restore-owner" data-kind="${kind}" data-id="${item.id}">取消封存</button></div>`).join('')}</section>`:''}
 function unitEditRows(units,depth=0){return (units||[]).map(unit=>`<div class="unit-edit-node"><label class="unit-edit-row${depth?' nested':''}"><input type="checkbox" name="unitDone_${unit.id}" ${unit.done?'checked':''}><input name="unitName_${unit.id}" value="${esc(unit.name)}" aria-label="單元名稱"></label>${unitChildren(unit).length?`<div class="unit-edit-children">${unitEditRows(unitChildren(unit),depth+1)}</div>`:''}</div>`).join('')}
@@ -354,12 +365,12 @@ const phases=item.phases||[],tasks=data.workTasks.filter(t=>t.projectId===item.i
 function onboardingView(){const root=$('#onboarding-root');if(mode&&signedInUser){root.innerHTML='';return}const configured=firebaseAuth.isConfigured;root.innerHTML=`<div class="welcome-backdrop"><section class="welcome-card"><div class="welcome-logo">▦</div><p class="page-kicker">多維度進度規劃</p><h1>${mode?(configured?'使用 Google 登入':'先登入示範帳號'):'你要規劃什麼？'}</h1><p>${mode?(configured?'登入後會載入此帳號的雲端紀錄；新帳號會從空白開始。':'Firebase 專案設定尚未填入，暫以示範帳號瀏覽。'):'選擇一個規劃模式，之後仍可在總覽切換。'}</p>${mode?`<button class="primary-button welcome-primary" data-action="${configured?'google-sign-in':'mock-login'}">${configured?'使用 Google 登入':'模擬登入'}</button><button class="text-action" data-action="back-to-mode">返回選擇模式</button>`:`<div class="welcome-options"><button class="welcome-option" data-action="choose-mode" data-mode="study"><strong>學習規劃</strong><span>管理科目、單元、考試與每週任務</span></button><button class="welcome-option" data-action="choose-mode" data-mode="work"><strong>工作規劃</strong><span>追蹤項目、階段、截止日與成果</span></button></div>`}<small>${configured?'使用 Google 帳號後，資料會儲存至 Firebase Firestore。':'Firebase Google 登入與 Firestore 尚未設定。'}</small></section></div>`}
 function render(){updateShell();const root=$('#page-content');root.innerHTML=activeView==='dashboard'?(mode==='work'?workDashboard():studyDashboard()):activeView==='detail'?ownerDetail():activeView==='weekly'?weeklyView():activeView==='timetable'?timetableView():activeView==='monthly'?monthlyView():activeView==='annual'?annualView():activeView==='grades'?gradesView():activeView==='notifications'?notificationsView():activeView==='otherTasks'?otherTasksView():activeView==='ai'?aiView():activeView==='guide'?guideView():settingsView();if(activeView==='dashboard')root.insertAdjacentHTML('beforeend',dashboardInbox());if(activeView==='settings')root.insertAdjacentHTML('beforeend',archivedPanel());updateShell();onboardingView();updateAuthUI();const chat=$('#ai-chat');if(chat)chat.scrollTop=chat.scrollHeight;}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),2300)}
-function firebaseErrorMessage(error){const code=error?.code||'';if(code==='firebase/not-configured')return '尚未設定 Firebase Web 應用程式。';if(code==='auth/unauthorized-domain')return '請先將目前網站網域加入 Firebase Authentication 的授權網域。';if(code==='auth/operation-not-allowed')return '請先在 Firebase Authentication 啟用 Google 登入。';if(code==='permission-denied'||code==='firestore/permission-denied')return 'Firestore 拒絕存取，請部署 firestore.rules 安全規則。';if(code==='auth/popup-closed-by-user')return '登入視窗已關閉。';if(code==='auth/network-request-failed')return '網路連線失敗，請檢查網路後重試。';return error?.message||'Firebase 連線失敗，請確認專案設定。'}
+function firebaseErrorMessage(error){const code=error?.code||'';if(code==='firebase/not-configured')return '尚未設定 Firebase Web 應用程式。';if(code==='cloud/empty-overwrite-blocked')return '為保護資料，已阻止空白內容覆蓋雲端紀錄；重新整理可重新載入雲端資料。';if(code==='auth/unauthorized-domain')return '請先將目前網站網域加入 Firebase Authentication 的授權網域。';if(code==='auth/operation-not-allowed')return '請先在 Firebase Authentication 啟用 Google 登入。';if(code==='permission-denied'||code==='firestore/permission-denied')return 'Firestore 拒絕存取，請部署 firestore.rules 安全規則。';if(code==='auth/popup-closed-by-user')return '登入視窗已關閉。';if(code==='auth/network-request-failed')return '網路連線失敗，請檢查網路後重試。';return error?.message||'Firebase 連線失敗，請確認專案設定。'}
 async function applyFirebaseUser(user){
   const version=++authStateVersion;
-  clearTimeout(cloudSaveTimer);cloudSaveTimer=null;activeCloudUid=null;cloudSyncFailed=false;setCloudRetryVisible(false);
+  clearTimeout(cloudSaveTimer);cloudSaveTimer=null;activeCloudUid=null;cloudSyncFailed=false;cloudEmptyOverwriteAuthorized=false;setCloudRetryVisible(false);
   if(!user){
-    signedInUser=null;data=emptyData();dataService.clear();
+    if(signedInUser?.uid)dataService.backup(data,{ownerUid:signedInUser.uid,force:true,reason:"before-signout"});signedInUser=null;cloudBackups=[];cloudBackupsUid=null;cloudBackupsError=false;data=emptyData();dataService.clear();
     activeView='dashboard';selectedOwnerId=null;
     aiMessages=[{role:'assistant',content:'你好！可問待辦、課表、成績、進度，也可詢問任何頁面的功能與操作；目前未提供的功能會直接告訴你。也能點下方常用問題。'}];
     $('#save-status').textContent='請登入以載入個人資料';render();return;
@@ -367,20 +378,24 @@ async function applyFirebaseUser(user){
   const priorOwner=localStorage.getItem(CLOUD_OWNER_KEY);
   const sameOwner=priorOwner===user.uid;
   const fallback=sameOwner?structuredClone(data):emptyData();
-  if(!sameOwner){data=emptyData();dataService.clear();render()}
+  if(sameOwner)dataService.adoptLegacySnapshots(user.uid);
+  const localRecoveryAvailable=sameOwner&&!plannerHasContent(fallback)&&dataService.snapshots(user.uid).some(snapshot=>plannerHasContent(snapshot.data));
+  if(sameOwner)dataService.backup(data,{ownerUid:user.uid,force:true,reason:'before-cloud-load'});
+  if(!sameOwner){if(priorOwner)dataService.backup(data,{ownerUid:priorOwner,force:true,reason:"before-account-switch"});cloudBackups=[];cloudBackupsUid=null;cloudBackupsError=false;data=emptyData();dataService.clear();render()}
   try{
     const remote=await firebaseCloudData.load(user.uid);
     if(version!==authStateVersion)return;
+    const localHadData=plannerHasContent(fallback),remoteHadData=plannerHasContent(remote);
     data=remote?validateBackup(remote,{expectedUid:user.uid}):fallback;
     const colorsRepaired=ensureUniqueSubjectColors();
     const timetableColorsRepaired=ensureTimetableColors();
     const rolledOver=rolloverIncompleteItems();
-    dataService.save(data);
-    if(!remote||rolledOver||colorsRepaired||timetableColorsRepaired)await firebaseCloudData.save(user.uid,data);
+    dataService.save(data,{ownerUid:user.uid});
+    if((!remote&&!localRecoveryAvailable)||rolledOver||colorsRepaired||timetableColorsRepaired)await firebaseCloudData.save(user.uid,data);
     if(version!==authStateVersion)return;
     localStorage.setItem(CLOUD_OWNER_KEY,user.uid);activeCloudUid=user.uid;signedInUser=user;
     aiMessages=[{role:'assistant',content:'你好！可問待辦、課表、成績、進度，也可詢問任何頁面的功能與操作；目前未提供的功能會直接告訴你。也能點下方常用問題。'}];
-    activeView='dashboard';render();toast(remote?'已載入你的 Firestore 雲端資料':'已建立 Firestore 雲端資料');
+    activeView='dashboard';render();refreshCloudBackups(user.uid);toast(localRecoveryAvailable?'雲端紀錄不存在；已找到本機還原點，請到設定還原':!remote?'已建立 Firestore 雲端資料':!remoteHadData&&localHadData?'雲端資料空白；本機舊資料已保存在每日還原點':'已載入你的 Firestore 雲端資料');
   }catch(error){
     if(version!==authStateVersion)return;
     signedInUser=user;activeCloudUid=null;render();toast(firebaseErrorMessage(error));
@@ -482,8 +497,9 @@ function submitModal(e){e.preventDefault();const form=e.currentTarget,f=new Form
  else if(modalKind==='annual'){data.annualYear=Number(v.year)||data.annualYear;data.annualNote=v.note.trim();toast('年度目標已更新')}
  closeModal();save();render();}
 function exportData(){const payload={...data,schemaVersion:1,ownerUid:signedInUser?.uid||undefined,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`多維度進度備份_${isoToday}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('JSON 備份檔已下載')}
+async function restoreCloudBackup(id){const uid=activeCloudUid;if(!uid)return;if(!confirm('將以這份雲端歷史版本取代目前資料；目前版本也會先保留為還原點。要繼續嗎？'))return;dataService.backup(data,{ownerUid:uid,force:true,reason:'before-cloud-restore'});try{const restored=await firebaseCloudData.restoreBackup(uid,id);if(activeCloudUid!==uid)return;data=validateBackup(restored,{expectedUid:uid});ensureUniqueSubjectColors();ensureTimetableColors();reconcileMonthlyGoals();let localSaved=true;try{dataService.save(data,{ownerUid:uid})}catch{localSaved=false}$('#save-status').textContent=localSaved?'已還原雲端版本':'雲端已還原；本機儲存空間不足';activeView='dashboard';render();toast(localSaved?'雲端歷史版本已還原':'雲端已還原；重新整理可從雲端載入');refreshCloudBackups(uid)}catch(error){toast(firebaseErrorMessage(error))}}
 function importData(file){const reader=new FileReader();reader.onload=()=>{try{pendingImport=validateBackup(JSON.parse(reader.result),{expectedUid:signedInUser?.uid});const subjects=pendingImport.subjects.length,projects=pendingImport.projects.length,tasks=pendingImport.tasks.length+pendingImport.workTasks.length;$('#modal-root').innerHTML=`<div class="modal-backdrop" data-action="close-import"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="import-title"><div class="modal-head"><h2 id="import-title">預覽匯入資料</h2><button class="modal-close" data-action="close-import" aria-label="關閉">×</button></div><p>此備份版本相容。包含 ${subjects} 個科目、${projects} 個工作項目與 ${tasks} 筆任務。</p><p>請選擇套用方式；覆寫會取代目前資料，合併會新增不同 ID 的紀錄。</p><div class="modal-actions"><button class="secondary-button" data-action="close-import">取消</button><button class="secondary-button" data-action="apply-import" data-strategy="merge">合併資料</button><button class="primary-button" data-action="apply-import" data-strategy="replace">覆寫目前資料</button></div></section></div>`}catch(error){pendingImport=null;toast(`無法匯入：${error.message||'備份格式不正確'}`)}};reader.readAsText(file)}
-function applyImport(strategy){if(!pendingImport)return;const imported=structuredClone(pendingImport);if(strategy==='merge'){const merged={...data};for(const key of ['subjects','tasks','projects','workTasks','monthlyGoals','suggestions','timetable','otherTasks']){const existing=new Set((data[key]||[]).map(x=>x.id));merged[key]=[...(data[key]||[]),...(imported[key]||[]).filter(x=>!existing.has(x.id))]}merged.annualYear=imported.annualYear||data.annualYear;merged.annualNote=imported.annualNote||data.annualNote;merged.dashboardQuote=imported.dashboardQuote||data.dashboardQuote;merged.notificationsRead=[...new Set([...(data.notificationsRead||[]),...(imported.notificationsRead||[])])];data=merged}else data={...emptyData(),...imported};data.schemaVersion=1;ensureUniqueSubjectColors();ensureTimetableColors();reconcileMonthlyGoals();rolloverIncompleteItems();pendingImport=null;closeModal();save();render();toast(strategy==='merge'?'備份資料已合併':'備份資料已覆寫目前內容')}
+function applyImport(strategy){if(!pendingImport)return;const imported=structuredClone(pendingImport);if(!dataService.backup(data,{ownerUid:signedInUser?.uid||null,force:true,reason:'before-import'})){toast('無法建立本機還原點，已取消匯入以保護目前資料。請先匯出 JSON 或清出瀏覽器儲存空間。');return}if(strategy==='merge'){const merged={...data};for(const key of ['subjects','tasks','projects','workTasks','monthlyGoals','suggestions','timetable','otherTasks']){const existing=new Set((data[key]||[]).map(x=>x.id));merged[key]=[...(data[key]||[]),...(imported[key]||[]).filter(x=>!existing.has(x.id))]}merged.annualYear=imported.annualYear||data.annualYear;merged.annualNote=imported.annualNote||data.annualNote;merged.dashboardQuote=imported.dashboardQuote||data.dashboardQuote;merged.notificationsRead=[...new Set([...(data.notificationsRead||[]),...(imported.notificationsRead||[])])];data=merged}else data={...emptyData(),...imported};data.schemaVersion=1;ensureUniqueSubjectColors();ensureTimetableColors();reconcileMonthlyGoals();rolloverIncompleteItems();pendingImport=null;closeModal();save();render();toast(strategy==='merge'?'備份資料已合併':'備份資料已覆寫目前內容')}
 function generateSuggestions(){const existing=new Set([...data.suggestions.filter(s=>s.mode===mode).map(s=>`${s.subjectId||s.projectId}:${s.title}`),...(mode==='study'?data.tasks:data.workTasks).map(t=>`${t.subjectId||t.projectId}:${t.title}`)]);let count=0;if(mode==='study'){data.subjects.filter(s=>!s.archived&&s.examDate&&daysUntil(s.examDate)>=0&&s.units.some(u=>!u.done)).slice(0,4).forEach((s,i)=>{const title=`複習${s.name}：${s.focus||'未完成單元'}`;if(existing.has(`${s.id}:${title}`))return;data.suggestions.push({id:uid(),mode:'study',subjectId:s.id,title,date:addDays(today,i+1),minutes:30+10*i,monthlyGoalId:data.monthlyGoals.find(g=>g.mode==='study'&&g.ownerId===s.id&&g.month===viewMonth)?.id||''});count++})}else{data.projects.filter(p=>!p.archived&&projectPct(p)!==100).slice(0,4).forEach((p,i)=>{const title=`推進${p.name}：${p.phases.find(ph=>!ph.done)?.name||'下一項工作'}`;if(existing.has(`${p.id}:${title}`))return;data.suggestions.push({id:uid(),mode:'work',projectId:p.id,title,date:addDays(today,i+1),minutes:40+10*i,monthlyGoalId:data.monthlyGoals.find(g=>g.mode==='work'&&g.ownerId===p.id&&g.month===viewMonth)?.id||''});count++})}save();render();toast(count?`建立 ${count} 項待確認建議`:'目前沒有新的建議')}
 function acceptSuggestion(id){const suggestion=data.suggestions.find(s=>s.id===id);if(!suggestion)return;const {mode:suggestionMode,...task}=suggestion;task.done=false;task.suggested=false;(suggestionMode==='work'?data.workTasks:data.tasks).push(task);data.suggestions=data.suggestions.filter(s=>s.id!==id);save();render();toast('任務建議已接受並加入正式任務')}
 function moveTodayTaskToDaypart(id,nextPart,targetId='',planningMode=mode,afterTarget=false){const list=planningMode==='other'?data.otherTasks:planningMode==='study'?data.tasks:data.workTasks,item=list.find(task=>task.id===id),date=item?.date||item?.dueDate;if(!item||date!==isoToday||targetId===id)return false;const previousPart=item.daypart||'unscheduled',siblings=list.filter(task=>(task.date||task.dueDate)===isoToday&&(task.daypart||'unscheduled')===nextPart&&task.id!==id).sort((a,b)=>(Number(a.daypartOrder)||0)-(Number(b.daypartOrder)||0));let insertionIndex=targetId?siblings.findIndex(task=>task.id===targetId):-1;if(insertionIndex<0)insertionIndex=siblings.length;else if(afterTarget)insertionIndex++;siblings.splice(insertionIndex,0,item);item.daypart=nextPart;siblings.forEach((task,index)=>{task.daypart=nextPart;task.daypartOrder=index});if(previousPart!==nextPart)list.filter(task=>(task.date||task.dueDate)===isoToday&&(task.daypart||'unscheduled')===previousPart).sort((a,b)=>(Number(a.daypartOrder)||0)-(Number(b.daypartOrder)||0)).forEach((task,index)=>task.daypartOrder=index);save();render();toast(previousPart===nextPart?'任務順序已更新':`已移至「${daypartZones.find(([key])=>key===nextPart)?.[1]||'待安排'}」`);return true}
@@ -492,6 +508,8 @@ function handleAction(e){const target=e.target.closest('[data-action],[data-view
  if(target.dataset.view){activeView=target.dataset.view;$('#workspace-sidebar').classList.remove('mobile-open');render();return}
  if(target.dataset.mode){mode=target.dataset.mode;localStorage.setItem('planner_mode',mode);activeView='dashboard';render();return}
  if(!a)return;
+ if(a==='refresh-cloud-backups'){refreshCloudBackups();return}
+ if(a==='restore-cloud-backup'){restoreCloudBackup(target.dataset.id);return}
  if(a==='schedule-unit'){const subject=subjectById(target.dataset.owner),found=findUnit(subject?.units,target.dataset.id);if(subject&&found){mode='study';const linked=unitTasks(subject.id,found.unit.id),dates=unitTaskDates(subject.id,found.unit.id),existing=linked[0]||null;openModal(existing?'editTask':'task',{ownerId:subject.id,unitId:found.unit.id,title:existing?.title||found.unit.name,date:dates[0]||currentWeek(weekOffset).first,dates,item:existing||undefined})}return}
  if(a==='ask-ai-question'){askAI(target.dataset.question);return}
  if(a==='toggle-theme'){applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');return}
@@ -501,7 +519,7 @@ function handleAction(e){const target=e.target.closest('[data-action],[data-view
  if(a==='google-sign-out'){requestGoogleSignOut();return}
  if(a==='retry-sync'){retryCloudSync();return}
  if(a==='mock-login'){mockAuth.signIn().then(user=>{signedInUser=user;render();toast('示範登入完成')});return}
- if(a==='mock-logout'){mockAuth.signOut().then(()=>{signedInUser=null;data=emptyData();dataService.clear();activeView='dashboard';selectedOwnerId=null;render();toast('已登出示範帳號')});return}
+ if(a==='mock-logout'){if(!dataService.backup(data,{ownerUid:signedInUser?.uid||null,force:true,reason:'before-signout'})){toast('無法建立還原點，已取消登出以保護目前資料。');return}mockAuth.signOut().then(()=>{signedInUser=null;data=emptyData();dataService.clear();activeView='dashboard';selectedOwnerId=null;render();toast('已登出示範帳號')});return}
  if(a==='google-auth'){toast('目前使用模擬登入，尚未連接 Google 或 Firebase。');return}
  if(a==='edit-dashboard-quote')openModal('dashboardQuote');if(a==='add-item'){mode==='study'?openModal('subject'):openModal('project')}
  if(a==='add-other-task')openModal('otherTask');if(a==='add-task-tomorrow')openModal('task',{date:addDays(today,1)});if(a==='add-other-task-tomorrow')openModal('otherTask',{dueDate:addDays(today,1)});if(a==='edit-other-task'){const item=data.otherTasks.find(x=>x.id===target.dataset.id);if(item)openModal('editOtherTask',{item})}
@@ -510,7 +528,7 @@ function handleAction(e){const target=e.target.closest('[data-action],[data-view
  if(a==='add-subject')openModal('subject');if(a==='add-project')openModal('project');if(a==='add-task')openModal('task',{ownerId:target.dataset.project||target.dataset.owner,phaseId:target.dataset.phase,unitId:target.dataset.unit});if(a==='add-exam')openModal('exam',{id:target.dataset.id||selectedOwnerId});if(a==='add-result')openModal('result',{projectId:target.dataset.project||selectedOwnerId});if(a==='add-phase')openModal('phase',{ownerId:target.dataset.project||selectedOwnerId});if(a==='edit-annual')openModal('annual');if(a==='edit-subject')openModal('editSubject',{id:target.dataset.id});if(a==='edit-project')openModal('editProject',{id:target.dataset.id});if(a==='add-month-goal')openModal('monthlyGoal',{ownerId:target.dataset.owner||selectedOwnerId,month:viewMonth});if(a==='edit-month-goal'){const goal=data.monthlyGoals.find(g=>g.id===target.dataset.id);if(goal){mode=goal.mode;openModal('editMonthlyGoal',{item:goal})}}if(a==='add-goal-task'){const g=data.monthlyGoals.find(x=>x.id===target.dataset.goalId);if(g){mode=g.mode;openModal('task',{goalId:g.id,ownerId:g.ownerId})}}if(a==='edit-task'){const item=[...data.tasks,...data.workTasks].find(t=>t.id===target.dataset.id);if(item){mode=item.subjectId?'study':'work';openModal('editTask',{item,ownerId:item.subjectId||item.projectId})}}if(a==='edit-suggestion'){const item=data.suggestions.find(t=>t.id===target.dataset.id);if(item){mode=item.mode;openModal('editSuggestion',{item,ownerId:item.subjectId||item.projectId})}}if(a==='edit-exam')openModal('editExam',{subjectId:target.dataset.subject,examId:target.dataset.id});if(a==='edit-result')openModal('editResult',{projectId:target.dataset.project,id:target.dataset.id});if(a==='add-unit')openModal('newUnit',{id:target.dataset.id});if(a==='add-subunit')openModal('newSubUnit',{subjectId:target.dataset.owner,parentId:target.dataset.id});
  if(a==='close-modal')closeModal();if(a==='close-import'){pendingImport=null;closeModal()}if(a==='apply-import')applyImport(target.dataset.strategy);if(a==='export')exportData();if(a==='import')$('#import-file').click();if(a==='generate-suggestions')generateSuggestions();
  if(a==='toggle-preview'){document.body.classList.toggle('preview-mode');target.textContent=document.body.classList.contains('preview-mode')?'編輯':'預覽'}
- if(a==='menu')$('#workspace-sidebar').classList.toggle('mobile-open');if(a==='collapse-sidebar'){const collapsed=document.body.classList.toggle('sidebar-collapsed');target.setAttribute('aria-expanded',String(!collapsed));target.setAttribute('aria-label',collapsed?'展開側邊導覽':'收合側邊導覽')}if(a==='settings'){activeView='settings';render()}
+ if(a==='menu')$('#workspace-sidebar').classList.toggle('mobile-open');if(a==='collapse-sidebar'){const collapsed=document.body.classList.toggle('sidebar-collapsed');target.setAttribute('aria-expanded',String(!collapsed));target.setAttribute('aria-label',collapsed?'展開側邊導覽':'收合側邊導覽')}if(a==='settings'){activeView='settings';render();refreshCloudBackups()}
  if(a==='accept-suggestion')acceptSuggestion(target.dataset.id);if(a==='skip-suggestion'){data.suggestions=data.suggestions.filter(s=>s.id!==target.dataset.id);save();render();toast('建議已略過')}
  if(a==='toggle-compare'||a==='compare-subject'){const id=target.dataset.id;data.compare=data.compare.includes(id)?data.compare.filter(x=>x!==id):[...data.compare,id];save();render()}
  if(a==='mark-read'){data.notificationsRead=[...new Set([...data.notificationsRead,...unreadNotifications().map(n=>n.id)])];save();render();toast('通知已標示為已讀')}
@@ -524,9 +542,9 @@ function handleAction(e){const target=e.target.closest('[data-action],[data-view
  if(a==='archive-owner'){const collection=target.dataset.kind==='subject'?data.subjects:data.projects,item=collection.find(x=>x.id===target.dataset.id);if(item){if(!item.archived&&!confirm(`封存「${item.name}」後會從主要規劃清單隱藏，仍可在設定中還原。要繼續嗎？`))return;item.archived=!item.archived;save();activeView=item.archived?'dashboard':'detail';render();toast(item.archived?'已封存':'已取消封存')}}
  if(a==='restore-owner'){const collection=target.dataset.kind==='subject'?data.subjects:data.projects,item=collection.find(x=>x.id===target.dataset.id);if(item){item.archived=false;save();render();toast('項目已取消封存')}}
  if(a==='delete-subunit'){const s=subjectById(target.dataset.owner),parent=findUnit(s?.units,target.dataset.parent)?.unit;if(parent&&confirm('刪除此單元任務？')){parent.children=unitChildren(parent).filter(child=>child.id!==target.dataset.id);if(!parent.children.length)delete parent.children;parent.done=unitChildren(parent).length?unitChildren(parent).every(unitComplete):Boolean(parent.done);cleanUnitTaskLinks(s);syncUnitTasks(s);save();render()}}if(a==='move-unit'||a==='delete-unit'){const s=subjectById(target.dataset.owner),index=s?.units.findIndex(u=>u.id===target.dataset.id);if(s&&index>=0){if(a==='delete-unit'){if(!confirm('刪除此單元及其單元任務？'))return;s.units.splice(index,1);cleanUnitTaskLinks(s)}else{const next=index+(target.dataset.dir==='up'?-1:1);if(next>=0&&next<s.units.length)[s.units[index],s.units[next]]=[s.units[next],s.units[index]]}save();render()}}
- if(a==='reset-demo'){if(confirm('載入初始示範資料會取代此瀏覽器的目前規劃。要繼續嗎？')){data=starterData();reconcileMonthlyGoals();save();render();toast('初始示範資料已載入')}}
- if(a==='clear-data'){exportData();if(confirm('請先保留已下載的 JSON 備份。確定要清除目前規劃資料與還原點嗎？')){dataService.clear();data=emptyData();dataService.initialize(data);save();activeView='dashboard';render();toast('目前規劃資料已清除')}}
- if(a==='restore-snapshot'){if(confirm('還原點會取代目前資料。要繼續嗎？')){try{data=dataService.restore(target.dataset.id);if(!Array.isArray(data.otherTasks))data.otherTasks=[];reconcileMonthlyGoals();render();toast('還原完成')}catch(error){toast(error.message)}}}
+ if(a==='reset-demo'){if(confirm('載入初始示範資料會取代目前規劃，但會保留本機與雲端還原點。要繼續嗎？')){if(!dataService.backup(data,{ownerUid:signedInUser?.uid||null,force:true,reason:'before-demo-reset'})){toast('無法建立還原點，已取消重設以保護目前資料。請先匯出 JSON 或清出瀏覽器儲存空間。');return}data=starterData();reconcileMonthlyGoals();save();render();toast('初始示範資料已載入')}}
+ if(a==='clear-data'){exportData();if(confirm('已先下載 JSON，且會保留還原點。確定要清除目前規劃資料嗎？')){if(!dataService.backup(data,{ownerUid:signedInUser?.uid||null,force:true,reason:'before-clear'})){toast('無法建立還原點，已取消清除。已下載 JSON，請先確認檔案，再清出瀏覽器儲存空間重試。');return}dataService.clear();data=emptyData();dataService.initialize(data);save({allowEmptyCloudOverwrite:true});activeView='dashboard';render();toast('目前規劃資料已清除')}}
+ if(a==='restore-snapshot'){if(confirm('還原點會取代目前資料；目前資料也會先保留。要繼續嗎？')){try{data=dataService.restore(target.dataset.id,signedInUser?.uid||null);if(!Array.isArray(data.otherTasks))data.otherTasks=[];reconcileMonthlyGoals();save();render();toast('還原完成')}catch(error){toast(error.message)}}}
  if(a==='week-prev'){weekOffset--;render()}if(a==='week-next'){weekOffset++;render()}if(a==='week-today'){weekOffset=0;render()}
  if(a==='month-prev'||a==='month-next'){const [y,m]=viewMonth.split('-').map(Number),d=new Date(y,m-1+(a==='month-prev'?-1:1),1);viewMonth=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;render()}
 }
