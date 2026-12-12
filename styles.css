@@ -371,3 +371,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 :root[data-theme="dark"] .annual-completed-check{background:#1e4035;color:#7de0b3}
 @media(max-width:900px){.annual-month-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:767px){.annual-month-grid{grid-template-columns:1fr}.annual-checkin-summary .section-heading{align-items:flex-start}.annual-plan-row{padding:10px}}
+.annual-review{border-color:#e4d4f7;background:linear-gradient(135deg,#fcf9ff,#fff 55%)}
+.annual-review-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.annual-review-groups h3{margin:0 0 9px;font-size:13px}
+.annual-review-groups ul{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.annual-review-groups li{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--canvas);font-size:11px}
+.annual-review-groups li span{overflow-wrap:anywhere}
+.annual-review-groups li small{flex:none;color:var(--muted);font-size:9px;text-align:right}
+.annual-review-groups .annual-review-empty{color:var(--muted)}
+.annual-review-pending{border-style:dashed}
+.annual-review-pending h2{margin:0;font-size:16px}
+.annual-review-pending p{margin:7px 0 12px;color:var(--muted);font-size:12px;line-height:1.6}
+.annual-review-preview{display:flex;gap:8px;flex-wrap:wrap}
+.annual-review-preview strong,.annual-review-preview span{padding:6px 9px;border-radius:8px;background:var(--purple-soft);color:var(--purple);font-size:10px}
+:root[data-theme="dark"] .annual-review{border-color:#4a3b5d;background:linear-gradient(135deg,#24202c,#202127 60%)}
+:root[data-theme="dark"] .annual-review-groups li{background:#22232a;border-color:#363842}
+@media(max-width:767px){.annual-review-groups{grid-template-columns:1fr}.annual-review-groups li{align-items:flex-start}}
