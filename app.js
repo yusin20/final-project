@@ -2,7 +2,7 @@ import { dataService, validateBackup } from './data-service.js?v=20261212-annual
 import { mockAuth } from './mock-auth.js';
 import { firebaseAuth } from './firebase-auth.js?v=20261211-account-picker-1';
 import { firebaseCloudData } from './firebase-cloud.js?v=20261211-firebase-cloud-3';
-import { aiService } from './ai-service.js?v=20261212-feature-help-1';
+import { aiService } from './ai-service.js?v=20261212-ai-intent-2';
 const palette = [
   { color: '#8b35e8', soft: '#f5edff' }, { color: '#3478f6', soft: '#ecf3ff' },
   { color: '#13b981', soft: '#e9f8f1' }, { color: '#ef9700', soft: '#fff4e4' },
@@ -13,7 +13,7 @@ const aiQuickQuestions = [
   ['今天待辦','我今天還要做什麼？'], ['本週任務','這週有哪些事情要完成？'],
   ['每週課表','我這星期哪天有課？'], ['考試成績','最近的考試成績如何？'],
   ['學習進度','目前各科進度怎麼樣？'], ['其他待辦','我的其他待辦還有哪些？'],
-  ['成績曲線','成績曲線怎麼用出來？']
+  ['課表功能','課表有哪些功能？'], ['成績曲線','成績曲線怎麼用出來？']
 ];
 const THEME_STORAGE_KEY = 'multi_progress_planner_theme_v1';
 const weekdayNames = ['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
@@ -267,7 +267,7 @@ function otherTasksView(){
 function aiView(){
   const prompts=aiQuickQuestions.map(([label,question])=>`<button type="button" class="ai-prompt-button" data-action="ask-ai-question" data-question="${esc(question)}" ${aiWaiting?'disabled':''}>${label}</button>`).join('');
   const messages=aiMessages.map(message=>`<div class="ai-message ${message.role==='user'?'user':'assistant'}"><span class="ai-message-label">${message.role==='user'?'你':'AI 助理'}</span><p>${esc(message.content).replace(/\n/g,'<br>')}</p>${message.suggestions?.length?`<div class="ai-reply-options" aria-label="建議問題">${message.suggestions.map(question=>`<button type="button" class="ai-prompt-button" data-action="ask-ai-question" data-question="${esc(question)}" ${aiWaiting?'disabled':''}>${esc(question)}</button>`).join('')}</div>`:''}</div>`).join('');
-  return `<div class="page-heading"><div><div class="page-kicker">AI ASSISTANT</div><h1 class="page-title">AI 問答</h1><p class="page-subtitle">可查詢規劃資料，也可以問功能的操作方式。</p></div><span class="ai-mode-badge">模擬服務</span></div><section class="content-panel ai-panel"><div class="ai-notice">目前使用本機模擬助理，會依你的規劃資料理解常見問法；不連接外部 AI API。</div><div class="ai-chat" id="ai-chat" role="log" aria-live="polite">${messages}${aiWaiting?'<div class="ai-message assistant"><span class="ai-message-label">AI 助理</span><p>正在整理你的資料…</p></div>':''}</div><div class="ai-quick-questions" aria-label="常用問題"><span class="ai-quick-label">試試看</span>${prompts}</div><form class="ai-question-form" id="ai-question-form"><label class="sr-only" for="ai-question">輸入問題</label><input id="ai-question" name="question" type="text" maxlength="300" placeholder="例如：成績曲線怎麼用出來？" autocomplete="off" required ${aiWaiting?'disabled':''}><button class="primary-button" type="submit" ${aiWaiting?'disabled':''}>送出</button></form></section>`
+  return `<div class="page-heading"><div><div class="page-kicker">AI ASSISTANT</div><h1 class="page-title">AI 問答</h1><p class="page-subtitle">可以用平常說法查資料、詢問功能內容或操作方式。</p></div><span class="ai-mode-badge">模擬服務</span></div><section class="content-panel ai-panel"><div class="ai-notice">目前使用本機模擬助理，會依你的規劃資料理解常見問法；不連接外部 AI API。</div><div class="ai-chat" id="ai-chat" role="log" aria-live="polite">${messages}${aiWaiting?'<div class="ai-message assistant"><span class="ai-message-label">AI 助理</span><p>正在整理你的資料…</p></div>':''}</div><div class="ai-quick-questions" aria-label="常用問題"><span class="ai-quick-label">試試看</span>${prompts}</div><form class="ai-question-form" id="ai-question-form"><label class="sr-only" for="ai-question">輸入問題</label><input id="ai-question" name="question" type="text" maxlength="300" placeholder="例如：課表有哪些功能？" autocomplete="off" required ${aiWaiting?'disabled':''}><button class="primary-button" type="submit" ${aiWaiting?'disabled':''}>送出</button></form></section>`
 }
 function askAI(question){
   const text=String(question||'').trim();
@@ -295,7 +295,7 @@ function guideView(){
     {number:'05',title:'新增課表與其他待辦',flow:['課表／其他待辦','新增項目','填寫內容與日期','儲存'],bullets:['在「課表」新增每週固定課程，並填寫星期和上課時間。','在「其他待辦」記錄個人事項，例如社團或生活安排。','其他待辦設定預定日期後，會自動出現在該日的週計劃和月計劃。']},
     {number:'06',title:'新增考試與查看目標',flow:['新增考試','選科目與考試類型','填名稱、日期、範圍','儲存'],bullets:['可從總覽的考試區、「成績紀錄」的考試計畫，或科目詳情新增考試。','選擇小考或大考，填寫考試名稱、日期和範圍。','未來的考試會出現在總覽倒數；考完後可到「成績紀錄」輸入分數。','在「年度目標」的月份卡片按「＋ 安排」，輸入月份計畫；完成後勾選方框打卡，上方會更新今年進度並列出已完成項目。','年度結束後，總覽提醒會通知你年度回顧已準備好；點進去可查看完成的週任務和考試成績／工作成果。','「月計劃」查看本月安排；「年度目標」查看各科目任務進度。']},
     {number:'07',title:'編輯勵志小語',flow:['總覽','點一下小語','修改並儲存'],bullets:['點總覽上的勵志小語即可進入編輯。','儲存後會顯示在總覽，並跟著帳號資料同步。']},
-    {number:'08',title:'用 AI 詢問功能操作',flow:['AI 問答','輸入功能名稱和問題','查看操作步驟'],bullets:['例如問「成績曲線怎麼用出來？」：先到「成績紀錄」新增考試成績；總覽勾選科目比較，或在成績紀錄選一科看曲線。','也可以詢問年度目標、考試、課表、待辦、拖曳排序、單元任務等功能怎麼操作。','系統已有的功能會提供步驟；目前尚未引入的功能會明確告訴你。也可點選常用或建議問題。','回答使用本機模擬服務，沒有連接外部 AI API。']},
+    {number:'08',title:'用 AI 詢問功能內容與操作',flow:['AI 問答','輸入功能名稱和問題','查看介紹或步驟'],bullets:['可以直接問「課表有哪些功能？」查看功能清單；例如課表可排每週固定課程、填教師／地點／備註，也可編輯或刪除。','也可以用平常說法問「課表有老師欄位嗎？」或「成績曲線怎麼用出來？」；AI 會依系統已有功能回答。','系統尚未引入的功能會明確告訴你。可點「課表功能」等常用問題快速查看。','回答使用本機模擬服務，沒有連接外部 AI API。']},
     {number:'09',title:'切換夜間模式',flow:['點頂部月亮按鈕','切換夜間／日間'],bullets:['再點一次即可切回日間模式。','系統會記住這台裝置上次選擇的模式。']},
     {number:'10',title:'同步與備份資料',flow:['登入 Google','資料自動同步','設定中匯出／匯入'],bullets:['登入 Google 後，規劃資料會同步到自己的帳號。','要留存副本，可在設定中按「匯出備份」下載 JSON 檔。','需要還原時，在設定中匯入備份；匯入前請先確認選取的檔案。']}
   ];

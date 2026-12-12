@@ -13,7 +13,10 @@ const questionSuggestions = [
 const today = new Date().toLocaleDateString('sv-SE');
 
 const dateLabel = date => date === today ? '今天' : date || '未設定日期';
-const cleanQuestion = question => String(question || '').toLocaleLowerCase().replace(/代辦/g,'待辦').replace(/周計劃/g,'週計劃').replace(/周計畫/g,'週計畫').replace(/[\s，。？！、,.!?;；：:「」『』"'（）()【】]/g, '');
+const cleanQuestion = question => String(question || '').toLocaleLowerCase()
+  .replace(/代辦/g,'待辦').replace(/周/g,'週').replace(/课/g,'課')
+  .replace(/怎么/g,'怎麼').replace(/有什么|有甚麼/g,'有什麼')
+  .replace(/[\s，。？！、,.!?;；：:「」『』"'（）()【】]/g, '');
 const hasAny = (question, phrases) => phrases.some(phrase => question.includes(phrase));
 const toIsoDate = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 
@@ -112,9 +115,25 @@ function recommendationAnswer(items, owner, timeframe) {
 const featureHelpPhrases = [
   '怎麼用','怎麼使用','如何使用','怎麼操作','如何操作','操作流程','怎麼新增','如何新增',
   '怎麼安排','如何安排','怎麼設定','如何設定','怎麼排','如何排','怎麼建立','如何建立',
-  '怎麼顯示','如何顯示','怎麼看','如何看','怎麼產生','如何產生','用法','在哪裡新增','課表在哪裡','考試在哪裡','年度目標在哪裡','成績曲線在哪裡',
-  '功能在哪','教我用','教我操作','有沒有功能','有這個功能嗎','有這項功能嗎',
-  '支援嗎','能不能','可不可以','可以嗎','我想要','我想新增','想新增','希望有','幫我加','幫我新增'
+  '怎麼顯示','如何顯示','怎麼看','如何看','怎麼產生','如何產生','怎麼填','如何填','用法','在哪裡','找不到','功能在哪','教我用','教我操作',
+  '功能介紹','功能說明','功能在哪','有沒有功能'
+];
+const featureRequestPhrases = ['我想要','我想新增','想新增','希望有','幫我加','幫我新增'];
+const featureOverviewPhrases = [
+  '有什麼功能','有哪些功能','哪些功能','有沒有功能','功能有哪些','功能有什麼','功能是什麼','功能介紹','功能說明','功能包含','功能列表','功能清單','包含哪些功能','包含什麼功能','功能是啥',
+  '有啥功能','支援哪些功能','提供哪些功能','提供什麼功能','支援什麼功能','有甚麼功能'
+];
+const featureOverviewTopics = [
+  {keys:['課表','課程表','固定課程','上課時間'],answer:'課表是每週固定課程的時間表，可按星期一到日查看課程時段。你可以新增、編輯或刪除課程；每堂課可填課程名稱、星期、開始與結束時間，也可加對應科目、教室／地點、教師和備註。課程會依日期與時間排列；若已選科目，課程卡片會使用該科目的顏色。操作流程：課表 →「＋ 新增課程」→ 填寫資料 → 儲存。'},
+  {keys:['成績曲線','成績趨勢圖','成績圖表','成績變化圖','成績變化','分數曲線','成績趨勢'],answer:'成績紀錄可記下各科考試日期、名稱、分數和滿分；系統會依紀錄顯示成績變化，可在總覽比較所選科目，也能在成績紀錄查看單科。至少一筆會顯示資料點，兩筆以上才會連成曲線。'},
+  {keys:['年度回顧','年末回顧','年度目標','每月計畫','月份計畫','打卡','年度規劃'],answer:'年度目標可安排每個月要完成的計畫，完成後打卡並累積今年的進度；年度結束時可回顧已完成的計畫、週任務和考試成績／工作成果。'},
+  {keys:['小考','大考','考試計畫','考試計劃','考試倒數','考試範圍','新增考試'],answer:'考試功能可自行新增小考或大考，記錄科目、名稱、日期和考試範圍；未來考試會顯示在總覽倒數，也會加入月計劃。考完後可到成績紀錄輸入分數。'},
+  {keys:['多天','多日','週計劃','週計畫','月計劃','單元任務','拖曳排序','預計時間'],answer:'週計劃可把科目與單元任務排到多個日期、設定小時和分鐘的預計時間、拖曳調整每天的順序；其他待辦會依預定日期加入計劃，昨天未完成的事項會順延並標示。'},
+  {keys:['其他待辦','其他事項','生活待辦','個人待辦'],answer:'其他待辦可記錄生活或個人事項並設定預定日期；儲存後會直接出現在該日的週計劃和月計劃。'},
+  {keys:['勵志小語','小語','標語'],answer:'總覽上的勵志小語可以點開自行編輯，儲存後會顯示在總覽並同步到帳號資料。'},
+  {keys:['夜間模式','深色模式','黑暗模式'],answer:'夜間模式可用畫面頂部的按鈕切換日間與夜間外觀，系統會記住這台裝置上次選擇的模式。'},
+  {keys:['google登入','google帳號','選擇帳號','雲端備份','雲端同步','firestore'],answer:'登入 Google 後，規劃資料會同步到自己的帳號；設定頁可匯出或匯入 JSON 備份。'},
+  {keys:['ai問答','ai助理','ai'],answer:'AI 問答可依你的規劃資料查詢待辦、課表、成績和學習進度，也能介紹系統功能、提供操作步驟。這是本機模擬助理，不連接外部 AI API。'}
 ];
 const featureHelpTopics = [
   {keys:['成績曲線','成績趨勢圖','成績圖表','成績變化圖','成績變化','分數曲線','成績趨勢','曲線'],answer:'成績曲線會依考試紀錄自動產生：① 到「成績紀錄」新增考試成績，填科目、日期、得分與滿分。② 要比較多科，回到「總覽」的「成績變化」區，勾選要比較的科目；要看單科，留在「成績紀錄」並選擇科目。至少一筆紀錄會顯示資料點，兩筆以上才會連成曲線。'},
@@ -127,7 +146,7 @@ const featureHelpTopics = [
   {keys:['科目顏色','科目色彩','選顏色','選擇顏色','修改顏色','更改顏色'],answer:'設定科目顏色：新增科目時使用「科目顏色」選擇器；已建立的科目則點科目卡片 →「編輯」→ 更改顏色並儲存。'},
   {keys:['其他待辦','其他事項','生活待辦','個人待辦'],answer:'新增其他待辦：點「其他待辦」→「新增待辦」→ 輸入事項與預定日期 → 儲存。設定日期後，待辦會自動出現在該日的週計劃和月計劃。'},
   {keys:['小考','大考','考試計畫','考試計劃','考試倒數','考試範圍','新增考試'],answer:'新增考試計畫：在總覽考試區、成績紀錄的「考試計畫」，或科目詳情按「新增考試計畫」→ 選科目與小考／大考 → 填名稱、日期和範圍 → 儲存。未來考試會出現在總覽倒數；考完後到「成績紀錄」新增分數。'},
-  {keys:['課表','課程表','固定課程','上課時間'],answer:'新增課表課程：點「課表」→「新增課程」→ 填課程名稱、星期、開始與結束時間；可補地點、老師和備註，再儲存。'},
+  {keys:['課表','課程表','固定課程','上課時間'],answer:'新增課表課程：點「課表」→「＋ 新增課程」→ 填課程名稱、星期、開始與結束時間；可選擇對應科目，也可補教室／地點、教師和備註，再儲存。要修改或刪除，點課程上的編輯或刪除按鈕。'},
   {keys:['勵志小語','小語','標語'],answer:'修改勵志小語：回到「總覽」→ 點小語文字 → 修改內容並儲存。'},
   {keys:['夜間模式','深色模式','黑暗模式'],answer:'切換夜間模式：點畫面頂部的「夜間」按鈕；再點一次即可切回日間，設定會保存在目前裝置。'},
   {keys:['google登入','google帳號','選擇帳號','雲端備份','雲端同步','firestore'],answer:'Google 登入與備份：點右上角 Google 登入；換帳號時先登出，再登入並在 Google 視窗選帳號。登入後資料會同步到該帳號。匯出或匯入 JSON 備份，可在「設定」中操作。'}
@@ -135,10 +154,39 @@ const featureHelpTopics = [
 
 function featureHelpAnswer(question) {
   const q=cleanQuestion(question);
-  const asksForHelp=hasAny(q,featureHelpPhrases)||/(有沒有|是否有).{0,10}(功能|曲線|圖表|多日|多天|順延|拖曳|分支|顏色|回顧|打卡|小考|大考|備份)/.test(q);
+  const hasFeatureTopic=featureOverviewTopics.some(item=>hasAny(q,item.keys));
+  const asksForOverview=hasAny(q,featureOverviewPhrases)||/(有什麼|有哪些|功能|用途).{0,8}(功能|用途|項目|內容|是什麼|可以做什麼)/.test(q)||(hasFeatureTopic&&/(有哪些用途|有什麼用途|有什麼用|可以做什麼|可以做啥|可以幹嘛|能做什麼|能做啥|能幹嘛|做什麼|幹嘛)/.test(q));
+  if(asksForOverview){
+    const topic=featureOverviewTopics.find(item=>hasAny(q,item.keys));
+    if(topic)return {text:topic.answer};
+    return {text:'目前系統有課表、週計劃與月計劃、年度目標與年末回顧、單元任務、考試倒數與範圍、成績紀錄與曲線、其他待辦、Google 雲端同步、JSON 備份和夜間模式。你可以說「課表有哪些功能」或指定一個功能，我會列出操作方式。'};
+  }
+  const capabilityDetail='功能|欄位|選項|提醒|通知|同步|匯出|匯入|點名|列印|老師|教師|教室|地點|備註|科目|顏色|新增|編輯|刪除|考試|小考|大考|作業|每週|星期';
+  const timetableContext=hasAny(q,['課表','課程表']);
+  const capabilityMarker=/(是否能|是否可以|能否|可否|能不能|可不可以|可以.{1,10}嗎|能.{1,10}嗎|支援嗎)/.test(q)||new RegExp(`(?:有沒有|是否有|有).{0,8}(${capabilityDetail})`).test(q)||(timetableContext&&/可以.{0,12}(新增|編輯|刪除|設定|填|選|安排|查看|同步|雲端|匯出|匯入|備份|提醒|通知)/.test(q));
+  const asksCapability=capabilityMarker;
+  const asksScheduleData=hasAny(q,['今天','今日','明天','明日','星期一','星期二','星期三','星期四','星期五','星期六','星期日','星期天','週一','週二','週三','週四','週五','週六','週日','週天','禮拜','有課','哪天','幾點','幾堂','堂課','什麼課','哪堂課']);
+  if(asksScheduleData&&!capabilityMarker&&hasAny(q,['課表','課程表','上課','課']))return null;
+  const explicitFeatureRequest=hasAny(q,featureRequestPhrases);
+  const asksForHelp=hasAny(q,featureHelpPhrases)||asksCapability||explicitFeatureRequest||/(有什麼|有哪些|可以.{0,6}(嗎|呢)|能.{0,6}(嗎|呢)).{0,12}(功能|曲線|圖表|提醒|通知|同步|多日|多天|順延|拖曳|分支|顏色|回顧|打卡|小考|大考|備份)/.test(q);
   if(!asksForHelp)return null;
   const topic=featureHelpTopics.find(item=>hasAny(q,item.keys));
-  return {text:topic?.answer||'目前還未引入你詢問的這項功能。'};
+  if(asksCapability&&hasAny(q,['課表','課程表'])){
+    if(hasAny(q,['行事曆','日曆','calendar','提醒','通知','列印','點名','附件','作業','考試','小考','大考']))return {text:'目前課表沒有行事曆串接、課程提醒或點名等功能；課表用來安排每週固定課程。考試請到「考試計畫」新增。'};
+    if(hasAny(q,['同步','雲端','google','firestore']))return {text:'可以。登入 Google 後，課表會和其他規劃資料一起同步到你的雲端帳號。'};
+    if(hasAny(q,['csv','excel','試算表']))return {text:'目前沒有 CSV 或 Excel 格式的課表匯出；可以在「設定」匯出包含課表的 JSON 備份。'};
+    if(hasAny(q,['匯出','匯入','備份']))return {text:'可以透過「設定」匯出或匯入 JSON 備份；備份包含課表和其他規劃資料。'};
+    if(hasAny(q,['老師','教師']))return {text:'有。新增或編輯課程時可以填「教師」；點課表上的課程按「編」即可修改。'};
+    if(hasAny(q,['教室','地點']))return {text:'有。新增或編輯課程時可以填「教室／地點」，有填寫時會顯示在課表課程卡片上。'};
+    if(hasAny(q,['備註']))return {text:'有。新增或編輯課程時可以填寫備註；內容會顯示在課表課程卡片上。'};
+    if(hasAny(q,['科目']))return {text:'有。課程可選擇對應科目；選了科目後，課表會沿用該科目的顏色。'};
+    if(hasAny(q,['顏色','色彩']))return {text:'課表課程會沿用所選科目的顏色；先到科目編輯顏色，再把課程對應到該科目。課程本身沒有獨立的顏色選擇器。'};
+    return {text:featureOverviewTopics[0].answer};
+  }
+  if(hasAny(q,['課表','課程表'])&&hasAny(q,['在哪裡','找不到','怎麼看','如何看','怎麼查看','如何查看','怎麼用','如何使用','用法'])&&!hasAny(q,['新增','建立','加入','編輯','修改','刪除','填寫','排課']))return {text:'查看課表：點左側「課表」，就能看到星期一到日的每週課程時段。要新增課程，按「＋ 新增課程」；要修改或刪除，按課程卡片上的「編」或「×」。'};
+  if(topic)return {text:topic.answer};
+  if(explicitFeatureRequest||asksCapability||hasAny(q,['通知','提醒','同步','匯出','匯入','點名','列印']))return {text:'目前還未引入你詢問的這項功能。'};
+  return null;
 }
 
 function answerFor(question, data) {
