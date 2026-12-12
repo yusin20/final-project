@@ -2,7 +2,7 @@ import { dataService, validateBackup } from './data-service.js?v=20261213-data-p
 import { mockAuth } from './mock-auth.js';
 import { firebaseAuth } from './firebase-auth.js?v=20261211-account-picker-1';
 import { firebaseCloudData } from './firebase-cloud.js?v=20261213-data-protection-1';
-import { aiService } from './ai-service.js?v=20261213-daypart-rows-2';
+import { aiService } from './ai-service.js?v=20261213-grade-scope-1';
 const palette = [
   { color: '#8b35e8', soft: '#f5edff' }, { color: '#3478f6', soft: '#ecf3ff' },
   { color: '#13b981', soft: '#e9f8f1' }, { color: '#ef9700', soft: '#fff4e4' },

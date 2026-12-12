@@ -76,6 +76,23 @@ function requestedOwner(question, data) {
   return owners.find(owner => question.includes(cleanQuestion(owner.name))) || null;
 }
 
+function gradeScope(question, subjects) {
+  const matching = subjects
+    .filter(subject => question.includes(cleanQuestion(subject.name)))
+    .sort((a, b) => cleanQuestion(b.name).length - cleanQuestion(a.name).length);
+  if (matching.length) return {subjects: [matching[0]]};
+
+  const scope = question
+    .replace(/請問|想知道|想查|查一下|告訴我|我想看|看一下|我的|目前|最近|各科|各個科目|每科|每一科|所有|全部|這個|這科|那科|成績單|考試|考得|表現|趨勢|紀錄|記錄|成績|分數|幾分|多少|如何|怎麼樣|怎樣|有沒有|有|沒有|的|是|呢|嗎|一下|我/g, '');
+  if (!scope) return {subjects};
+
+  const partialMatches = subjects
+    .filter(subject => cleanQuestion(subject.name).includes(scope) || scope.includes(cleanQuestion(subject.name)))
+    .sort((a, b) => cleanQuestion(b.name).length - cleanQuestion(a.name).length);
+  if (partialMatches.length) return {subjects: [partialMatches[0]]};
+  return {missing: scope};
+}
+
 function taskTimeframe(question) {
   if (hasAny(question, ['今天', '今日'])) return 'today';
   if (hasAny(question, ['明天', '明日'])) return 'tomorrow';
@@ -217,9 +234,14 @@ function answerFor(question, data) {
   const owner = requestedOwner(q, data);
 
   if (hasAny(q, ['成績', '分數', '幾分', '考試', '測驗', '段考', '考得如何', '考幾分', '考得好嗎', '考得怎樣'])) {
-    const subjects = (data.subjects || []).filter(subject => !owner || subject.id === owner.id);
+    const availableSubjects = (data.subjects || []).filter(subject => !subject.archived);
+    const scope = gradeScope(q, availableSubjects);
+    if (scope.missing) return `目前找不到「${scope.missing}」這個科目的成績。請確認科目名稱，或詢問「各科成績」。`;
+    const subjects = scope.subjects;
     const exams = subjects.flatMap(subject => (subject.exams || []).map(exam => ({...exam, subject: subject.name}))).sort((a, b) => b.date.localeCompare(a.date));
-    if (!exams.length) return '目前還沒有考試成績紀錄。新增科目後，可以在「成績紀錄」記下考試結果。';
+    if (!exams.length) return subjects.length === 1
+      ? `${subjects[0].name}目前還沒有考試成績紀錄。可以到「成績紀錄」選擇這個科目並新增考試結果。`
+      : '目前還沒有考試成績紀錄。新增科目後，可以在「成績紀錄」記下考試結果。';
     return `目前有 ${exams.length} 筆考試紀錄，最近的幾筆是：\n${exams.slice(0, 6).map(item => `・${item.subject}：${item.name} ${item.score}/${item.maxScore}（${item.date}）`).join('\n')}`;
   }
 
