@@ -7,8 +7,8 @@
   <meta name="description" content="把年度目標拆成每月進度與每週任務，清楚追蹤學習與工作進度。">
   <title>多維度進度規劃系統</title>
   <script>try{if(localStorage.getItem('multi_progress_planner_theme_v1')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
-  <link rel="stylesheet" href="styles.css?v=20261213-data-protection-1">
-  <script type="module" src="app.js?v=20261213-tomorrow-daypart-panel-1"></script>
+  <link rel="stylesheet" href="styles.css?v=20261213-sidebar-reopen-1">
+  <script type="module" src="app.js?v=20261213-sidebar-reopen-1"></script>
   <script>if(location.protocol==='file:')document.documentElement.classList.add('file-protocol-open')</script>
   <style>
     #file-protocol-help{display:none}
@@ -69,7 +69,7 @@
       </aside>
 
       <main class="main-area">
-        <div class="context-bar"><div class="crumb"><button class="menu-toggle" data-action="menu">☰</button><span>我的學習空間</span><b>/</b><strong id="breadcrumb-title">總覽儀表板</strong></div><div class="context-right"><span class="date-pill"><span class="date-icon">▣</span><span id="today-label"></span></span><button class="plain-button" data-action="settings">設定</button></div></div>
+        <div class="context-bar"><div class="crumb"><button class="expand-sidebar" data-action="expand-sidebar" aria-label="展開側邊導覽" aria-expanded="true" title="展開側邊導覽">›</button><button class="menu-toggle" data-action="menu" aria-label="開啟導覽選單">☰</button><span>我的學習空間</span><b>/</b><strong id="breadcrumb-title">總覽儀表板</strong></div><div class="context-right"><span class="date-pill"><span class="date-icon">▣</span><span id="today-label"></span></span><button class="plain-button" data-action="settings">設定</button></div></div>
         <section id="page-content" class="page-content"></section>
       </main>
     </div>
