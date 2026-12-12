@@ -308,3 +308,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .month-event-title{font-weight:600}
 .month-event-exam{background:#fff0f0;color:#b42318;border-left:3px solid #dc2626}
 .month-event-other{background:#f3f4f6;color:#4b5563}
+.day-task{display:grid;gap:3px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.day-task-title{font-size:10px;font-weight:650;line-height:1.35}
+.day-task-owner,.day-task-unit{font-size:9px;color:#777;line-height:1.35}
