@@ -68,7 +68,8 @@ export function validateBackup(value, {expectedUid} = {}) {
   }
   for (const subject of backup.subjects) {
     if (typeof subject.name !== "string" || !subject.name.trim() || subject.name.length > 50 || !Array.isArray(subject.units) || !Array.isArray(subject.exams) || (subject.examDate&&!validDate(subject.examDate))) throw new Error("科目資料格式不正確");
-    for(const unit of subject.units){claimId(unit,"單元");if(typeof unit.name!=="string"||!unit.name.trim()||unit.name.length>100||typeof unit.done!=="boolean")throw new Error("單元資料格式不正確")}
+    const validateUnits=units=>{for(const unit of units){claimId(unit,"單元");if(typeof unit.name!=="string"||!unit.name.trim()||unit.name.length>100||typeof unit.done!=="boolean"||(unit.children!==undefined&&!Array.isArray(unit.children)))throw new Error("單元資料格式不正確");if(unit.children)validateUnits(unit.children)}};
+    validateUnits(subject.units);
     for (const exam of subject.exams){claimId(exam,"考試");if (typeof exam.name !== "string" || !exam.name.trim() || !validDate(exam.date) || !Number.isFinite(exam.score) || !Number.isFinite(exam.maxScore) || exam.maxScore <= 0 || exam.score < 0 || exam.score > exam.maxScore) throw new Error("考試分數或日期不合法")}
   }
   for (const project of backup.projects){
