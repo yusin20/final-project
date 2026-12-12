@@ -2,7 +2,7 @@ import { dataService, validateBackup } from './data-service.js?v=20261212-annual
 import { mockAuth } from './mock-auth.js';
 import { firebaseAuth } from './firebase-auth.js?v=20261211-account-picker-1';
 import { firebaseCloudData } from './firebase-cloud.js?v=20261211-firebase-cloud-3';
-import { aiService } from './ai-service.js?v=20261213-guide-chapter-1';
+import { aiService } from './ai-service.js?v=20261213-daypart-rows-2';
 const palette = [
   { color: '#8b35e8', soft: '#f5edff' }, { color: '#3478f6', soft: '#ecf3ff' },
   { color: '#13b981', soft: '#e9f8f1' }, { color: '#ef9700', soft: '#fff4e4' },
@@ -257,7 +257,7 @@ function guideView(){
     ['01','登入與切換帳號',['選擇學習或工作規劃，再按「使用 Google 登入」。','換帳號：登出 → 重新登入 → 選擇帳號。']],
     ['02','建立科目或工作項目',['學習：新增科目與章節／單元。','工作：新增項目與階段。']],
     ['03','安排年度與每月目標',['年度目標 → 選科目／項目 → 新增月目標。','新增週任務，完成後勾選；進度會自動累計。']],
-    ['04','安排任務與整理今日清單',['新增任務時選科目、章節／單元，再填細項。','今日清單會同時顯示章節和細項；拖曳可換時段。','多日任務分開完成；未完成項目會標示「昨天未完成」。']],
+    ['04','安排任務與整理今日清單',['新增任務時選科目、章節／單元，再填細項。','今日清單橫列顯示：左側是時段，右側是章節和細項；拖曳可換時段。','多日任務分開完成；未完成項目會標示「昨天未完成」。']],
     ['05','新增考試與查看倒數',['科目詳情 → 新增小考或大考 → 填日期與範圍。','總覽會顯示考試倒數；考後到成績紀錄填分數。']],
     ['06','使用課表與其他待辦',['課表 → 新增課程 → 設星期與時間。','其他待辦 → 新增事項 → 設定日期。']],
     ['07','查看年度回顧',['年度目標 → 年度回顧。','查看完成任務、月份進度與全年成果。']],
