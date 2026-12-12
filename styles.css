@@ -261,3 +261,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .task-unit{display:table;width:fit-content;max-width:100%;margin-top:4px;padding:3px 7px;border-radius:6px;background:var(--blue-soft);color:var(--blue);font-size:10px;line-height:1.4}.task-unit.unassigned{background:#f3f3f3;color:var(--muted)}.guide-list{margin:0;padding-left:17px;color:#707070;font-size:12px;line-height:1.65}.guide-list li+li{margin-top:3px}
 
 .daypart-grid{grid-template-columns:minmax(0,1fr);gap:0}.daypart-zone{display:grid;grid-template-columns:minmax(72px,.24fr) minmax(0,1fr);align-items:start;gap:12px;padding:9px 8px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}.daypart-zone:last-child{border-bottom:0}.daypart-zone.drag-over{border-color:transparent;border-radius:9px;background:var(--purple-soft);outline:1px solid var(--purple);outline-offset:-1px}.daypart-heading{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;margin:0;padding:4px 0}.daypart-heading strong{font-size:13px}.daypart-heading span{font-size:10px}.daypart-task-list{min-height:42px}.daypart-empty{min-height:36px;display:flex;align-items:center;justify-content:flex-start;padding:0 10px;border-radius:8px;font-size:10px}.daypart-zone .task-row{padding:6px 0}
+
+/* Keep daily time blocks in one left-to-right row. */
+.daily-planner-dashboard{grid-template-columns:minmax(0,1fr)}
+.daypart-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.daypart-zone{display:flex;min-width:0;flex-direction:column;align-items:stretch;gap:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--canvas)}
+.daypart-heading{flex-direction:row;align-items:center;justify-content:space-between;margin:0 0 9px;padding:0}
+.daypart-empty{justify-content:center}
+@media(max-width:767px){.daypart-grid{grid-template-columns:repeat(4,minmax(220px,1fr));overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:8px}}
