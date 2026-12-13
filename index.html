@@ -8,7 +8,7 @@
   <title>多維度進度規劃系統</title>
   <script>try{if(localStorage.getItem('multi_progress_planner_theme_v1')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
   <link rel="stylesheet" href="styles.css?v=20261213-annual-goal-delete-1">
-  <script type="module" src="app.js?v=20261213-annual-goal-delete-1"></script>
+  <script type="module" src="app.js?v=20261213-work-results-1"></script>
   <script>if(location.protocol==='file:')document.documentElement.classList.add('file-protocol-open')</script>
   <style>
     #file-protocol-help{display:none}
@@ -37,7 +37,7 @@
       <nav class="icon-rail" aria-label="主要導覽">
         <button class="rail-icon active" data-view="dashboard" aria-label="總覽"><span class="grid-icon"></span></button>
         <button class="rail-icon" data-view="weekly" aria-label="週計劃"><span class="calendar-icon"></span></button>
-        <button class="rail-icon" data-view="grades" aria-label="成績紀錄"><span class="chart-icon"></span></button>
+        <button class="rail-icon" data-view="grades" aria-label="成績紀錄或工作成果"><span class="chart-icon"></span></button>
         <button class="rail-icon" data-view="notifications" aria-label="通知"><span class="bell-icon"></span><b id="notification-dot"></b></button>
         <div class="rail-spacer"></div>
         <button class="rail-icon" data-view="settings" aria-label="設定"><span class="gear-icon">⚙</span></button>
@@ -54,7 +54,7 @@
           <button class="side-link" data-view="timetable" data-study-only><span class="side-symbol blue">▦</span>課表</button>
           <button class="side-link" data-view="monthly"><span class="side-symbol blue">▣</span>月計劃</button>
           <button class="side-link" data-view="annual"><span class="side-symbol amber">⚑</span>年度目標</button>
-          <button class="side-link" data-view="grades"><span class="side-symbol rose">☆</span>成績紀錄</button>
+          <button class="side-link" data-view="grades"><span class="side-symbol rose" data-contextual-icon>☆</span><span data-contextual-label>成績紀錄</span></button>
           <div class="side-section-head"><span id="side-subject-title">科目分區</span><button data-action="add-item" aria-label="新增科目">＋</button></div>
           <div id="sidebar-subjects" class="sidebar-subjects"></div>
           <div class="side-label work-label">工作項目</div>
@@ -79,7 +79,7 @@
       <button data-view="otherTasks"><span class="mobile-nav-icon">✓</span><small>其他</small></button>
       <button data-view="timetable" data-study-only><span class="mobile-nav-icon">▦</span><small>課表</small></button>
       <button data-action="add-item" class="mobile-add"><span>＋</span></button>
-      <button data-view="grades"><span class="mobile-nav-icon">⌁</span><small>成績</small></button>
+      <button data-view="grades"><span class="mobile-nav-icon" data-contextual-icon>⌁</span><small data-contextual-label>成績</small></button>
       <button data-view="settings"><span class="mobile-nav-icon">···</span><small>設定</small></button>
     </nav>
   </div>
