@@ -343,6 +343,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .annual-goal-task-progress strong{font-weight:600;color:var(--ink)}
 .annual-month-empty{margin:3px 0;color:var(--muted);font-size:10px;line-height:1.5}
 .annual-month-actions,.annual-month-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.annual-month-actions{flex-wrap:wrap;justify-content:flex-start}
+.annual-goal-delete{color:var(--rose)}
 .annual-month-footer{padding-top:9px;border-top:1px solid var(--line)}
 .annual-month-standalone{display:grid;gap:5px;padding-top:8px;border-top:1px solid var(--line)}
 .annual-month-standalone>small{font-size:10px;color:var(--muted)}

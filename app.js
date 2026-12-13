@@ -2,7 +2,7 @@ import { dataService, validateBackup } from './data-service.js?v=20261213-exam-t
 import { mockAuth } from './mock-auth.js';
 import { firebaseAuth } from './firebase-auth.js?v=20261211-account-picker-1';
 import { firebaseCloudData } from './firebase-cloud.js?v=20261213-data-protection-1';
-import { aiService } from './ai-service.js?v=20261213-independent-month-goals-1';
+import { aiService } from './ai-service.js?v=20261213-annual-goal-delete-1';
 const palette = [
   { color: '#8b35e8', soft: '#f5edff' }, { color: '#3478f6', soft: '#ecf3ff' },
   { color: '#13b981', soft: '#e9f8f1' }, { color: '#ef9700', soft: '#fff4e4' },
@@ -310,7 +310,7 @@ function guideView(){
   const steps=[
     ['01','登入與切換帳號',['選擇學習或工作規劃，再按「使用 Google 登入」。','換帳號：登出 → 重新登入 → 選擇帳號。']],
     ['02','建立科目或工作項目',['學習：新增科目並選擇專屬顏色。','科目詳情 → 編輯 →「科目內容／備註」，可自由記錄出席計算、各項成績佔比等文字。','工作：新增項目與階段。']],
-    ['03','安排年度與每月目標',['年度目標 →「＋ 新增月目標」→ 選科目／項目、月份與目標，例如「通過統計學期末考」。','月目標可獨立打卡：完成目標時直接勾選，不必先新增或完成週任務。','週任務進度會另外顯示；需要時可按「安排任務」規劃具體步驟。','年度頁會分開累計月目標打卡、週任務完成數與年末回顧。']],
+    ['03','安排年度與每月目標',['年度目標 →「＋ 新增月目標」→ 選科目／項目、月份與目標，例如「通過統計學期末考」。','月目標可獨立打卡：完成目標時直接勾選，不必先新增或完成週任務。','週任務進度會另外顯示；需要時可按「安排任務」規劃具體步驟。','年度目標某月卡片內按「刪除」可移除月目標；已安排的週任務會保留。']],
     ['04','安排單元任務與週計劃',['科目詳情 → 單元旁按「＋ 單元任務」新增細項。','按細項的「排入週計劃」選日期；已安排的按「管理排程」調整日期。','週計劃會顯示科目與章節／單元完整路徑，任務卡片也會依科目顏色區分；每日清單會顯示路徑，例如「L8 Production › 課本」。','多日排程逐日完成；今日清單由待安排、早上、下午、晚上排列。']],
     ['05','在科目新增考試',['打開科目詳情 →「考試與倒數」→「新增考試」→ 選小考／大考並填名稱、日期與範圍。','考試當天顯示倒數 0 天；隔天從倒數移除。考後可編輯補上分數。']],
     ['06','使用課表、月曆與其他待辦',['課表 → 新增課程 → 選科目與星期、時間；課表顏色依科目區分。','未連結科目的課程會依名稱自動配不重複顏色；相同課名會維持同色。','科目詳情 → 編輯科目 → 可更改顏色，並保持各科顏色不同。','月計劃依日期帶入任務和有日期的其他待辦；學習模式會把考試自動放在考試日期並標紅。','其他待辦 → 新增事項 → 設定預定日期；週計劃會自動把該週有日期的其他待辦列在當天，也可在「本週任務」勾選完成或編輯。']],
@@ -373,7 +373,7 @@ function annualView(){
   const months=Array.from({length:12},(_,index)=>{
     const month=String(index+1).padStart(2,'0'),key=`${yearKey}-${month}`,monthTasks=list.filter(task=>task.date?.startsWith(key)),complete=monthTasks.filter(task=>task.done).length,ratio=monthTasks.length?Math.round(complete/monthTasks.length*100):0,goals=data.monthlyGoals.filter(goal=>goal.mode===mode&&goal.month===key),goalsDone=goals.filter(goal=>goal.done).length,goalIds=new Set(goals.map(goal=>goal.id)),firstGoalByOwner=new Map();goals.forEach(goal=>{if(!firstGoalByOwner.has(goal.ownerId))firstGoalByOwner.set(goal.ownerId,goal.id)});const shownTasks=new Set();
     const checkRow=task=>{const owner=task.subjectId?subjectById(task.subjectId):projectById(task.projectId),unit=task.subjectId?unitPath(owner?.units,task.unitId).map(part=>part.name).join(' › '):'';return `<label class="annual-check-row"><input type="checkbox" data-action="toggle-task" data-id="${task.id}" ${task.done?'checked':''} aria-label="年度打卡：${esc(task.title)}"><span><strong>${esc(task.title)}</strong><small>${esc(owner?.name||'未分類')}${unit?` · ${esc(unit)}`:''} · ${fmtDate(task.date,{month:'numeric',day:'numeric'})}</small></span></label>`};
-    const goalCards=goals.map(goal=>{const owner=mode==='study'?subjectById(goal.ownerId):projectById(goal.ownerId),linked=monthTasks.filter(task=>task.monthlyGoalId===goal.id||((!task.monthlyGoalId||!goalIds.has(task.monthlyGoalId))&&(task.subjectId||task.projectId)===goal.ownerId&&firstGoalByOwner.get(goal.ownerId)===goal.id)),done=linked.filter(task=>task.done).length;linked.forEach(task=>shownTasks.add(task.id));return `<article class="annual-month-goal"><div class="annual-month-goal-head"><div><strong>${esc(goal.title)}</strong><small>${esc(owner?.name||'已封存項目')}</small></div><label class="annual-goal-check"><input type="checkbox" data-action="toggle-month-goal" data-id="${goal.id}" ${goal.done?'checked':''} aria-label="月目標打卡：${esc(goal.title)}"><span>${goal.done?'已打卡':'月目標打卡'}</span></label></div><div class="annual-goal-task-progress"><span>週任務進度</span><strong>${linked.length?`${done} / ${linked.length} 完成`:'尚未安排'}</strong></div>${linked.map(checkRow).join('')||'<p class="annual-month-empty">還沒有週任務；月目標仍可直接打卡。</p>'}<div class="annual-month-actions"><button class="text-action" data-action="add-goal-task" data-goal-id="${goal.id}">＋ 安排任務</button><button class="text-action muted" data-action="edit-month-goal" data-id="${goal.id}">編輯目標</button></div></article>`}).join('');
+    const goalCards=goals.map(goal=>{const owner=mode==='study'?subjectById(goal.ownerId):projectById(goal.ownerId),linked=monthTasks.filter(task=>task.monthlyGoalId===goal.id||((!task.monthlyGoalUnlinked&&(!task.monthlyGoalId||!goalIds.has(task.monthlyGoalId)))&&(task.subjectId||task.projectId)===goal.ownerId&&firstGoalByOwner.get(goal.ownerId)===goal.id)),done=linked.filter(task=>task.done).length;linked.forEach(task=>shownTasks.add(task.id));return `<article class="annual-month-goal"><div class="annual-month-goal-head"><div><strong>${esc(goal.title)}</strong><small>${esc(owner?.name||'已封存項目')}</small></div><label class="annual-goal-check"><input type="checkbox" data-action="toggle-month-goal" data-id="${goal.id}" ${goal.done?'checked':''} aria-label="月目標打卡：${esc(goal.title)}"><span>${goal.done?'已打卡':'月目標打卡'}</span></label></div><div class="annual-goal-task-progress"><span>週任務進度</span><strong>${linked.length?`${done} / ${linked.length} 完成`:'尚未安排'}</strong></div>${linked.map(checkRow).join('')||'<p class="annual-month-empty">還沒有週任務；月目標仍可直接打卡。</p>'}<div class="annual-month-actions"><button class="text-action" data-action="add-goal-task" data-goal-id="${goal.id}">＋ 安排任務</button><button class="text-action muted" data-action="edit-month-goal" data-id="${goal.id}">編輯目標</button><button class="text-action muted annual-goal-delete" data-action="delete-annual-month-goal" data-id="${goal.id}" aria-label="刪除月目標：${esc(goal.title)}">刪除</button></div></article>`}).join('');
     const standalone=monthTasks.filter(task=>!shownTasks.has(task.id));
     return `<article class="annual-month-card"><div class="annual-month-top"><div><span class="annual-month-index">${month}</span><h3>${index+1} 月</h3></div><strong>${goals.length?`月目標 ${goalsDone} / ${goals.length} · `:''}${monthTasks.length?`週任務 ${complete} / ${monthTasks.length}`:'週任務尚未安排'}</strong></div><div class="annual-weekly-progress"><span>週任務完成率</span><div class="progress-track"><i style="width:${ratio}%;background:${ratio===100?'var(--green)':'var(--purple)'}"></i></div></div><div class="annual-month-goals">${goalCards||'<p class="annual-month-empty">還沒有這個月的目標。</p>'}${standalone.length?`<div class="annual-month-standalone"><small>其他月任務</small>${standalone.map(checkRow).join('')}</div>`:''}</div><div class="annual-month-footer"><button class="text-action" data-action="add-month-goal" data-month="${key}">＋ 新增月目標</button><button class="text-action muted" data-action="open-month-plan" data-month="${key}">查看月計劃 →</button></div></article>`;
   }).join('');
@@ -507,6 +507,7 @@ function submitModal(e){e.preventDefault();const form=e.currentTarget,f=new Form
   const makeTask=(date,existing)=>{
    const linkedUnit=mode==='study'?findUnit(subjectById(v.ownerId)?.units,v.unitId)?.unit:null;
    const item={...template,...existing,id:existing?.id||uid(),taskGroupId:groupId,title:v.title.trim(),date,done:existing?existing.done:Boolean(linkedUnit?.done),minutes,monthlyGoalId:v.monthlyGoalId||'',daypart:existing?.daypart||'unscheduled',suggested:false};
+   if(v.monthlyGoalId)delete item.monthlyGoalUnlinked;
    if(existing&&existing.date!==date){delete item.carriedOverFrom;delete item.carryoverCount;delete item.completedAt}
    if(!existing){item.done=false;delete item.daypartOrder;delete item.completedAt;delete item.carriedOverFrom;delete item.carryoverCount}
    delete item.scheduleDates;
@@ -579,6 +580,22 @@ function handleAction(e){const target=e.target.closest('[data-action],[data-view
  if(a==='open-notification'){const note=unreadNotifications().find(n=>n.id===target.dataset.id);if(note){if(!data.notificationsRead.includes(note.id))data.notificationsRead.push(note.id);mode=note.kind==='subject'?'study':'work';selectedOwnerId=note.ownerId;activeView='detail';save();render()}}
  if(a==='delete-other-task'){const item=data.otherTasks.find(x=>x.id===target.dataset.id);if(item&&confirm(`要刪除「${item.title}」嗎？`)){data.otherTasks=data.otherTasks.filter(x=>x.id!==item.id);save();render();toast('待辦事項已刪除')}}
  if(a==='delete-class'){if(confirm('要刪除這堂課嗎？')){data.timetable=data.timetable.filter(item=>item.id!==target.dataset.id);save();render();toast('課程已刪除')}}
+ if(a==='delete-annual-month-goal'){
+  const goal=data.monthlyGoals.find(item=>item.id===target.dataset.id);
+  if(goal&&confirm(`要刪除「${goal.title}」嗎？已安排的週任務會保留，並解除月目標連結。`)){
+   const monthGoals=data.monthlyGoals.filter(item=>item.mode===goal.mode&&item.month===goal.month),firstGoalByOwner=new Map();
+   monthGoals.forEach(item=>{if(!firstGoalByOwner.has(item.ownerId))firstGoalByOwner.set(item.ownerId,item.id)});
+   const ownerKey=goal.mode==='study'?'subjectId':'projectId',isFallbackOwnerGoal=firstGoalByOwner.get(goal.ownerId)===goal.id;
+   [...data.tasks,...data.workTasks].forEach(task=>{
+    const explicitlyLinked=task.monthlyGoalId===goal.id;
+    const hasCurrentMonthLink=task.monthlyGoalId&&monthGoals.some(item=>item.id===task.monthlyGoalId);
+    const implicitlyLinked=isFallbackOwnerGoal&&!hasCurrentMonthLink&&!task.monthlyGoalUnlinked&&task[ownerKey]===goal.ownerId&&task.date?.startsWith(goal.month);
+    if(explicitlyLinked||implicitlyLinked){delete task.monthlyGoalId;task.monthlyGoalUnlinked=true}
+   });
+   data.suggestions.forEach(item=>{if(item.monthlyGoalId===goal.id)delete item.monthlyGoalId});
+   data.monthlyGoals=data.monthlyGoals.filter(item=>item.id!==goal.id);save();render();toast('月目標已刪除，週任務已保留');
+  }
+ }
  if(a==='delete-exam'){const s=subjectById(target.dataset.subject);if(s&&confirm('要刪除這筆考試紀錄嗎？')){s.exams=s.exams.filter(x=>x.id!==target.dataset.id);save();render();toast('成績紀錄已刪除')}}
  if(a==='delete-result'){const p=projectById(target.dataset.project);if(p&&confirm('要刪除這筆成果紀錄嗎？')){p.results=p.results.filter(x=>x.id!==target.dataset.id);save();render();toast('成果已刪除')}}
  if(a==='delete-task'){const item=[...data.tasks,...data.workTasks].find(t=>t.id===target.dataset.id);if(item){const list=item.subjectId?data.tasks:data.workTasks,group=taskGroupItems(item,list),groupId=taskGroupKey(item),message=group.length>1?`要刪除「${item.title}」的全部 ${group.length} 個日期安排嗎？`:`要刪除「${item.title}」嗎？`;if(confirm(message)){const kept=list.filter(task=>taskGroupKey(task)!==groupId);list.splice(0,list.length,...kept);save();render();toast(group.length>1?'多日任務已刪除':'任務已刪除')}}}
