@@ -311,3 +311,38 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .day-task{display:grid;gap:3px;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .day-task-title{font-size:10px;font-weight:650;line-height:1.35}
 .day-task-owner,.day-task-unit{font-size:9px;color:#777;line-height:1.35}
+
+.annual-year-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.annual-stat-card{display:grid;gap:9px;padding:17px;border:1px solid var(--line);border-radius:14px;background:var(--canvas)}
+.annual-stat-card>span{font-size:12px;color:var(--muted)}
+.annual-stat-card>strong{font-size:25px;line-height:1.1;color:var(--ink)}
+.annual-stat-card>strong small{font-size:13px;font-weight:500;color:var(--muted)}
+.annual-stat-card>p{margin:0;font-size:11px;color:var(--muted)}
+.annual-month-section,.annual-subject-section{margin-top:16px}
+.annual-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.annual-month-card{min-width:0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--canvas)}
+.annual-month-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+.annual-month-top>div{display:flex;align-items:center;gap:9px}
+.annual-month-top h3{margin:0;font-size:15px}
+.annual-month-top>strong{font-size:11px;color:var(--muted);white-space:nowrap}
+.annual-month-index{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--purple-soft);color:var(--purple);font-size:11px;font-weight:700}
+.annual-month-goals{display:grid;gap:8px;margin-top:12px}
+.annual-month-goal{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
+.annual-month-goal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.annual-month-goal-head>div{display:grid;gap:3px;min-width:0}
+.annual-month-goal-head strong{font-size:12px;overflow-wrap:anywhere}
+.annual-month-goal-head small,.annual-month-goal-head>span{font-size:10px;color:var(--muted)}
+.annual-month-goal-head>span{white-space:nowrap}
+.annual-month-empty{margin:3px 0;color:var(--muted);font-size:10px;line-height:1.5}
+.annual-month-actions,.annual-month-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.annual-month-footer{padding-top:9px;border-top:1px solid var(--line)}
+.annual-month-standalone{display:grid;gap:5px;padding-top:8px;border-top:1px solid var(--line)}
+.annual-month-standalone>small{font-size:10px;color:var(--muted)}
+.annual-check-row{display:flex;align-items:flex-start;gap:7px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
+.annual-check-row input{flex:0 0 auto;margin:2px 0 0;accent-color:var(--green)}
+.annual-check-row>span{display:grid;gap:2px;min-width:0}
+.annual-check-row strong{font-size:10px;font-weight:600;overflow-wrap:anywhere}
+.annual-check-row small{font-size:9px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.annual-check-row input:checked+span strong{text-decoration:line-through;color:var(--muted)}
+@media(max-width:900px){.annual-month-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.annual-year-summary{grid-template-columns:1fr 1fr}.annual-stat-card:last-child{grid-column:1/-1}.annual-month-grid{grid-template-columns:1fr}}
