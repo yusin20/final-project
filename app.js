@@ -1,6 +1,6 @@
 import { dataService, validateBackup } from './data-service.js?v=20261213-exam-type-bilingual-1';
 import { mockAuth } from './mock-auth.js';
-import { firebaseAuth } from './firebase-auth.js?v=20261211-account-picker-1';
+import { firebaseAuth } from './firebase-auth.js?v=20261214-mobile-google-auth-1';
 import { firebaseCloudData } from './firebase-cloud.js?v=20261213-data-protection-1';
 import { aiService } from './ai-service.js?v=20261213-archived-item-delete-1';
 const palette = [
@@ -310,7 +310,7 @@ function askAI(question){
 }
 function guideView(){
   const steps=[
-    ['01','登入與切換帳號',['選擇學習或工作規劃，再按「使用 Google 登入」。','換帳號：登出 → 重新登入 → 選擇帳號。']],
+    ['01','登入與切換帳號',['選擇學習或工作規劃，再按「使用 Google 登入」。手機與平板會轉到 Google 登入頁，完成後自動返回。','換帳號：登出 → 重新登入 → 選擇帳號。']],
     ['02','建立科目或工作項目',['學習：新增科目並選擇專屬顏色。','科目詳情 → 編輯 →「科目內容／備註」，可自由記錄出席計算、各項成績佔比等文字。','工作：新增項目與階段；到「工作成果」按「記錄工作成果」，選項目並填成果名稱、日期與說明。','若還沒有未封存工作項目，按「記錄工作成果」會先建立項目，儲存後接著開啟成果表單。']],
     ['03','安排年度與每月目標',['年度目標 →「＋ 新增月目標」→ 選科目／項目、月份與目標，例如「通過統計學期末考」。','月目標可獨立打卡：完成目標時直接勾選，不必先新增或完成週任務。','週任務進度會另外顯示；需要時可按「安排任務」規劃具體步驟。','年度目標某月卡片內按「刪除」可移除月目標；已安排的週任務會保留。']],
     ['04','安排單元任務與週計劃',['科目詳情 → 單元旁按「＋ 單元任務」新增細項。','按細項的「排入週計劃」選日期；已安排的按「管理排程」調整日期。','週計劃會顯示科目與章節／單元完整路徑，任務卡片也會依科目顏色區分；每日清單會顯示路徑，例如「L8 Production › 課本」。','多日排程逐日完成；今日清單由待安排、早上、下午、晚上排列。']],
@@ -411,7 +411,7 @@ let dateRolloverTimer;
 function refreshCalendarDate(){const nextToday=new Date();nextToday.setHours(0,0,0,0);const nextISO=localISO(nextToday);if(nextISO===isoToday)return;const previousMonth=isoToday.slice(0,7);today=nextToday;isoToday=nextISO;if(viewMonth===previousMonth)viewMonth=nextISO.slice(0,7);if(rolloverIncompleteItems())save();render();}
 function scheduleCalendarDateRefresh(){clearTimeout(dateRolloverTimer);const nextMidnight=new Date();nextMidnight.setHours(24,0,0,100);dateRolloverTimer=setTimeout(()=>{refreshCalendarDate();scheduleCalendarDateRefresh()},Math.max(1000,nextMidnight.getTime()-Date.now()))}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),2300)}
-function firebaseErrorMessage(error){const code=error?.code||'';if(code==='firebase/not-configured')return '尚未設定 Firebase Web 應用程式。';if(code==='cloud/empty-overwrite-blocked')return '為保護資料，已阻止空白內容覆蓋雲端紀錄；重新整理可重新載入雲端資料。';if(code==='auth/unauthorized-domain')return '請先將目前網站網域加入 Firebase Authentication 的授權網域。';if(code==='auth/operation-not-allowed')return '請先在 Firebase Authentication 啟用 Google 登入。';if(code==='permission-denied'||code==='firestore/permission-denied')return 'Firestore 拒絕存取，請部署 firestore.rules 安全規則。';if(code==='auth/popup-closed-by-user')return '登入視窗已關閉。';if(code==='auth/network-request-failed')return '網路連線失敗，請檢查網路後重試。';return error?.message||'Firebase 連線失敗，請確認專案設定。'}
+function firebaseErrorMessage(error){const code=error?.code||'';if(code==='firebase/not-configured')return '尚未設定 Firebase Web 應用程式。';if(code==='cloud/empty-overwrite-blocked')return '為保護資料，已阻止空白內容覆蓋雲端紀錄；重新整理可重新載入雲端資料。';if(code==='auth/unauthorized-domain')return '請先將目前網站網域加入 Firebase Authentication 的授權網域。';if(code==='auth/operation-not-allowed')return '請先在 Firebase Authentication 啟用 Google 登入。';if(code==='auth/web-storage-unsupported'||code==='auth/operation-not-supported-in-this-environment')return '此瀏覽器無法完成 Google 登入，請改用 Safari 或 Chrome 開啟網站，並允許網站儲存資料。';if(code==='permission-denied'||code==='firestore/permission-denied')return 'Firestore 拒絕存取，請部署 firestore.rules 安全規則。';if(code==='auth/popup-closed-by-user')return '登入視窗已關閉。';if(code==='auth/network-request-failed')return '網路連線失敗，請檢查網路後重試。';return error?.message||'Firebase 連線失敗，請確認專案設定。'}
 async function applyFirebaseUser(user){
   const version=++authStateVersion;
   clearTimeout(cloudSaveTimer);cloudSaveTimer=null;activeCloudUid=null;cloudSyncFailed=false;cloudEmptyOverwriteAuthorized=false;setCloudRetryVisible(false);

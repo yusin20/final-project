@@ -13,20 +13,24 @@ export const firebaseAuth = {
   async watch(onUser, onError = () => {}) {
     if (!firebaseConfigured) return () => {};
     const { auth, authSdk } = await getFirebaseClient();
-    const unsubscribe = authSdk.onAuthStateChanged(auth, user => onUser(toUser(user)), onError);
     try {
+      // Resolve an OAuth redirect before publishing the initial auth state.
+      // Otherwise mobile Safari can briefly report `null` and clear local state
+      // while the redirect result is still being restored.
       await authSdk.getRedirectResult(auth);
     } catch (error) {
       onError(error);
     }
-    return unsubscribe;
+    return authSdk.onAuthStateChanged(auth, user => onUser(toUser(user)), onError);
   },
 
   async signIn() {
     const { auth, authSdk } = await getFirebaseClient();
     const provider = new authSdk.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    if (/iPhone|iPad|Android/i.test(navigator.userAgent)) {
+    const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    const isMobile = navigator.userAgentData?.mobile || /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || isIPadOS;
+    if (isMobile) {
       await authSdk.signInWithRedirect(auth, provider);
       return null;
     }
