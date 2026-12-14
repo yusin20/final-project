@@ -5,6 +5,11 @@ export const firebaseConfigured = Boolean(
 );
 
 let clientPromise;
+let clientInstance;
+
+export function getFirebaseClientSync() {
+  return clientInstance;
+}
 
 export function getFirebaseClient() {
   if (!firebaseConfigured) {
@@ -22,9 +27,11 @@ export function getFirebaseClient() {
       const app = appSdk.getApps().length ? appSdk.getApp() : appSdk.initializeApp(firebaseConfig);
       const auth = authSdk.getAuth(app);
       auth.languageCode = 'zh-TW';
-      return { app, auth, db: firestoreSdk.getFirestore(app), authSdk, firestoreSdk };
+      clientInstance = { app, auth, db: firestoreSdk.getFirestore(app), authSdk, firestoreSdk };
+      return clientInstance;
     }).catch(error => {
       clientPromise = null;
+      clientInstance = null;
       throw error;
     });
   }

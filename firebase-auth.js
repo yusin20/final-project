@@ -1,4 +1,4 @@
-import { firebaseConfigured, getFirebaseClient } from './firebase-client.js?v=20261211-firebase-cloud-3';
+import { firebaseConfigured, getFirebaseClient, getFirebaseClientSync } from './firebase-client.js?v=20261214-synchronous-popup-1';
 
 const toUser = user => user ? {
   uid: user.uid,
@@ -24,26 +24,25 @@ export const firebaseAuth = {
     return authSdk.onAuthStateChanged(auth, user => onUser(toUser(user)), onError);
   },
 
-  async signIn() {
-    const { auth, authSdk } = await getFirebaseClient();
-    const provider = new authSdk.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-    const isMobile = navigator.userAgentData?.mobile || /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || isIPadOS;
-    if (isMobile) {
-      try {
-        // A popup avoids cross-site storage restrictions on mobile browsers.
-        // If the browser blocks it, fall back to the full-page redirect flow.
-        const result = await authSdk.signInWithPopup(auth, provider);
-        return toUser(result.user);
-      } catch (error) {
-        if (!['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(error?.code)) throw error;
-        await authSdk.signInWithRedirect(auth, provider);
-        return null;
-      }
-    }
-    const result = await authSdk.signInWithPopup(auth, provider);
-    return toUser(result.user);
+  signIn() {
+    const begin = ({ auth, authSdk }) => {
+      const provider = new authSdk.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const ua = navigator.userAgent || '';
+      const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+      const isMobile = navigator.userAgentData?.mobile || /iPhone|iPad|iPod|Android|Mobile/i.test(ua) || isIPadOS;
+      const isMobileSafari = isMobile && /Safari/i.test(ua) && !/(CriOS|FxiOS|EdgiOS|OPiOS)/i.test(ua);
+      // If Firebase is already initialized, invoke popup in the original tap
+      // handler. Safari otherwise loses the user gesture after an awaited load.
+      return authSdk.signInWithPopup(auth, provider).then(result => toUser(result.user)).catch(error => {
+        const canRedirect = isMobile && !isMobileSafari && ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(error?.code);
+        if (!canRedirect) throw error;
+        return authSdk.signInWithRedirect(auth, provider).then(() => null);
+      });
+    };
+    const readyClient = getFirebaseClientSync();
+    if (readyClient) return begin(readyClient);
+    return getFirebaseClient().then(begin);
   },
 
   async signOut() {
