@@ -31,8 +31,16 @@ export const firebaseAuth = {
     const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
     const isMobile = navigator.userAgentData?.mobile || /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || isIPadOS;
     if (isMobile) {
-      await authSdk.signInWithRedirect(auth, provider);
-      return null;
+      try {
+        // A popup avoids cross-site storage restrictions on mobile browsers.
+        // If the browser blocks it, fall back to the full-page redirect flow.
+        const result = await authSdk.signInWithPopup(auth, provider);
+        return toUser(result.user);
+      } catch (error) {
+        if (!['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(error?.code)) throw error;
+        await authSdk.signInWithRedirect(auth, provider);
+        return null;
+      }
     }
     const result = await authSdk.signInWithPopup(auth, provider);
     return toUser(result.user);
