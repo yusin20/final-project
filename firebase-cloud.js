@@ -5,6 +5,9 @@ const hasContent = value => Boolean(value && (
   value.annualNote || value.dashboardQuote
 ));
 const snapshotId = () => crypto.randomUUID ? crypto.randomUUID() : `backup-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const writerId = snapshotId();
+const timestampRevision = value => value?.seconds != null ? Number(value.seconds) * 1e6 + Math.floor(Number(value.nanoseconds || 0) / 1000) : value?.toMillis?.() || 0;
+const documentRevision = (document, snapshot) => Number(document?.revision) || timestampRevision(document?.updatedAt) || timestampRevision(snapshot?.updateTime) || 0;
 const safeDocumentSize = 800 * 1024;
 const stableStringify = value => Array.isArray(value) ? `[${value.map(stableStringify).join(',')}]` : value && typeof value === 'object' ? `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}` : JSON.stringify(value);
 const fitBackups = (plannerData, backups) => {
@@ -22,6 +25,25 @@ export function createFirebaseCloudData(clientProvider = getFirebaseClient) {
     return snapshot.exists() ? snapshot.data().plannerData ?? null : null;
   },
 
+  async loadState(uid) {
+    const { db, firestoreSdk } = await clientProvider();
+    const snapshot = await firestoreSdk.getDoc(firestoreSdk.doc(db, 'users', uid));
+    if (!snapshot.exists()) return null;
+    const document = snapshot.data();
+    return { plannerData: document.plannerData ?? null, revision: documentRevision(document, snapshot) };
+  },
+
+  async watch(uid, onData, onError = () => {}) {
+    const { db, firestoreSdk } = await clientProvider();
+    const reference = firestoreSdk.doc(db, 'users', uid);
+    return firestoreSdk.onSnapshot(reference, snapshot => {
+      if (!snapshot.exists()) return;
+      const document = snapshot.data();
+      if (document.updatedBy === writerId) return;
+      onData({ plannerData: document.plannerData ?? null, revision: documentRevision(document, snapshot) });
+    }, onError);
+  },
+
   async backups(uid) {
     const { db, firestoreSdk } = await clientProvider();
     const snapshot = await firestoreSdk.getDoc(firestoreSdk.doc(db, 'users', uid));
@@ -33,6 +55,7 @@ export function createFirebaseCloudData(clientProvider = getFirebaseClient) {
     const { db, firestoreSdk } = await clientProvider();
     const reference = firestoreSdk.doc(db, 'users', uid);
     const cleanData = JSON.parse(JSON.stringify(plannerData));
+    let savedRevision = 0;
     await firestoreSdk.runTransaction(db, async transaction => {
       const snapshot = await transaction.get(reference);
       const previousDocument = snapshot.exists() ? snapshot.data() : {};
@@ -47,18 +70,23 @@ export function createFirebaseCloudData(clientProvider = getFirebaseClient) {
         backups = [{id: snapshotId(), createdAt: new Date().toISOString(), plannerData: previousData}, ...backups];
       }
       backups = fitBackups(cleanData, backups);
+      savedRevision = documentRevision(previousDocument, snapshot) + 1;
       transaction.set(reference, {
         plannerData: cleanData,
         plannerBackups: backups,
+        revision: savedRevision,
+        updatedBy: writerId,
         updatedAt: firestoreSdk.serverTimestamp()
       });
     });
+    return savedRevision;
   },
 
   async restoreBackup(uid, backupId) {
     const { db, firestoreSdk } = await clientProvider();
     const reference = firestoreSdk.doc(db, 'users', uid);
     let restoredData = null;
+    let savedRevision = 0;
     await firestoreSdk.runTransaction(db, async transaction => {
       const snapshot = await transaction.get(reference);
       if (!snapshot.exists()) throw new Error('找不到雲端資料文件。');
@@ -71,13 +99,16 @@ export function createFirebaseCloudData(clientProvider = getFirebaseClient) {
         ...(hasContent(current.plannerData) ? [{id: snapshotId(), createdAt: new Date().toISOString(), plannerData: current.plannerData}] : []),
         ...backups.filter(item => item.id !== backupId)
       ]);
+      savedRevision = documentRevision(current, snapshot) + 1;
       transaction.set(reference, {
         plannerData: restoredData,
         plannerBackups: nextBackups,
+        revision: savedRevision,
+        updatedBy: writerId,
         updatedAt: firestoreSdk.serverTimestamp()
       });
     });
-    return restoredData;
+    return { plannerData: restoredData, revision: savedRevision };
   }
  };
 }
