@@ -9,9 +9,10 @@ const writerId = snapshotId();
 const timestampRevision = value => value?.seconds != null ? Number(value.seconds) * 1e6 + Math.floor(Number(value.nanoseconds || 0) / 1000) : value?.toMillis?.() || 0;
 const documentRevision = (document, snapshot) => Number(document?.revision) || timestampRevision(document?.updatedAt) || timestampRevision(snapshot?.updateTime) || 0;
 const safeDocumentSize = 800 * 1024;
+const maxBackupCount = 50;
 const stableStringify = value => Array.isArray(value) ? `[${value.map(stableStringify).join(',')}]` : value && typeof value === 'object' ? `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}` : JSON.stringify(value);
 const fitBackups = (plannerData, backups) => {
-  const kept = [...backups].slice(0, 5);
+  const kept = [...backups].slice(0, maxBackupCount);
   while (kept.length && new TextEncoder().encode(JSON.stringify({plannerData, plannerBackups: kept})).length > safeDocumentSize) kept.pop();
   return kept;
 };

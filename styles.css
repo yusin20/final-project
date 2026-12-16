@@ -359,3 +359,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .annual-check-row input:checked+span strong{text-decoration:line-through;color:var(--muted)}
 @media(max-width:900px){.annual-month-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.annual-year-summary{grid-template-columns:1fr 1fr}.annual-stat-card:last-child{grid-column:1/-1}.annual-month-grid{grid-template-columns:1fr}}
+
+.cloud-backup-list{max-height:340px;overflow:auto;padding-right:4px}
